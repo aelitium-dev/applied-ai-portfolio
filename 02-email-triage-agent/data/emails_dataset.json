@@ -1,0 +1,74 @@
+﻿[
+  {
+    "email_id": "email_001",
+    "subject": "Cannot access my account",
+    "sender": "marie.dupont@example.com",
+    "body": "Hello, I have been trying to log into my account since this morning and I keep getting an error message. Could you help me recover access as soon as possible?"
+  },
+  {
+    "email_id": "email_002",
+    "subject": "Pricing for your enterprise plan",
+    "sender": "saleslead@novatech.io",
+    "body": "Hi, we are evaluating solutions for a team of 25 people and would like to know your pricing for the enterprise plan. Please send details and next steps."
+  },
+  {
+    "email_id": "email_003",
+    "subject": "Special discount just for you",
+    "sender": "offers@random-growth.biz",
+    "body": "Congratulations. You have been selected for an exclusive growth opportunity. Click here now to claim your business visibility package."
+  },
+  {
+    "email_id": "email_004",
+    "subject": "Invoice charged twice",
+    "sender": "finance.issue@clientmail.com",
+    "body": "Hello, I noticed that invoice 2831 appears to have been charged twice on our card. We need this corrected today because our accounting team is closing the month."
+  },
+  {
+    "email_id": "email_005",
+    "subject": "Contract clause clarification needed",
+    "sender": "legal@partnerco.eu",
+    "body": "We reviewed the draft agreement and need clarification regarding the termination clause before signing. Please confirm whether the 30-day notice period applies to both parties."
+  },
+  {
+    "email_id": "email_006",
+    "subject": "Re: bug in reporting dashboard",
+    "sender": "client.ops@example.org",
+    "body": "Your reporting dashboard is showing empty values for this week's exports. This is impacting our internal review. Please investigate."
+  },
+  {
+    "email_id": "email_007",
+    "subject": "Need a demo for our team",
+    "sender": "alex@buyinggroup.fr",
+    "body": "Hello, we are comparing several vendors and would like to schedule a demo next week for our operations team. Are you available on Tuesday or Wednesday?"
+  },
+  {
+    "email_id": "email_008",
+    "subject": "URGENT - payment blocked",
+    "sender": "accounts@clientco.net",
+    "body": "We cannot process payment because the invoice shows the wrong legal entity name. This is urgent as our payment batch goes out this afternoon."
+  },
+  {
+    "email_id": "email_009",
+    "subject": "Password reset link not working",
+    "sender": "nuno.silva@example.pt",
+    "body": "Boa tarde, tentei redefinir a palavra-passe mas o link não funciona. Já tentei duas vezes e continuo sem conseguir entrar."
+  },
+  {
+    "email_id": "email_010",
+    "subject": "Offer to boost your leads instantly",
+    "sender": "contact@leadmachine-now.info",
+    "body": "We guarantee thousands of new leads in 48 hours. No effort required. Reply YES to unlock your growth package."
+  },
+  {
+    "email_id": "email_011",
+    "subject": "Possible GDPR issue",
+    "sender": "compliance@euroclient.eu",
+    "body": "We believe some user records were exported with fields that should not have been included. Please confirm what data was exposed and how this is being handled."
+  },
+  {
+    "email_id": "email_012",
+    "subject": "Can we upgrade our subscription?",
+    "sender": "customer.success@retailgroup.com",
+    "body": "Hi, we are currently on your standard plan but expect to add 15 new users next month. Could someone advise on upgrade options and pricing?"
+  }
+]

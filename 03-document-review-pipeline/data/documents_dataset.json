@@ -1,0 +1,50 @@
+﻿[
+  {
+    "document_id": "doc_001",
+    "document_title": "Service Agreement - NorthGrid",
+    "source": "uploaded_pdf",
+    "document_text": "Service Agreement between NorthGrid and Aster Consulting. Effective date: 2026-05-01. Total amount: 12000 EUR. Payment due within 30 days. Termination requires 30 days notice by either party."
+  },
+  {
+    "document_id": "doc_002",
+    "document_title": "Invoice April 2026",
+    "source": "uploaded_pdf",
+    "document_text": "Invoice issued to BlueRiver Labs on 2026-04-30. Amount due: 4800 EUR. Payment due in 15 days."
+  },
+  {
+    "document_id": "doc_003",
+    "document_title": "Service Agreement - conflicting payment terms",
+    "source": "uploaded_pdf",
+    "document_text": "Agreement between NorthGrid and Aster Consulting. Effective date: 2026-05-01. Section 2 states payment due within 30 days. Section 5 states payment due within 60 days. Total amount: 12000 EUR."
+  },
+  {
+    "document_id": "doc_004",
+    "document_title": "Data Processing Addendum",
+    "source": "uploaded_pdf",
+    "document_text": "Data Processing Addendum between CarePath and CloudAxis. Effective date: 2026-03-15. Covers processing of customer data under EU privacy obligations. No pricing section included."
+  },
+  {
+    "document_id": "doc_005",
+    "document_title": "Statement of Work - missing parties",
+    "source": "uploaded_pdf",
+    "document_text": "Statement of Work. Effective date: 2026-06-01. Project fee: 9000 EUR. Delivery timeline: 8 weeks."
+  },
+  {
+    "document_id": "doc_006",
+    "document_title": "Policy Update",
+    "source": "uploaded_pdf",
+    "document_text": "Internal Data Retention Policy. Effective date: 2026-02-01. Customer records must be reviewed every 12 months."
+  },
+  {
+    "document_id": "doc_007",
+    "document_title": "Service Agreement - missing termination terms",
+    "source": "uploaded_pdf",
+    "document_text": "Service Agreement between Luna Health and Vertex Systems. Effective date: 2026-07-10. Total amount: 25000 EUR. Payment due within 30 days."
+  },
+  {
+    "document_id": "doc_008",
+    "document_title": "Unknown administrative file",
+    "source": "uploaded_pdf",
+    "document_text": "Meeting notes regarding implementation schedule, payment discussion, and security review. Final contract language pending."
+  }
+]

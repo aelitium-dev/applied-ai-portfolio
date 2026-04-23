@@ -1,0 +1,21 @@
+﻿{
+  "name": "Email Triage Agent",
+  "goal": "Classify and route inbound emails with manual review fallback",
+  "steps": [
+    "receive_email_payload",
+    "normalize_email",
+    "classify_with_llm",
+    "validate_output",
+    "apply_routing_rules",
+    "route_to_target_team",
+    "enqueue_manual_review_when_needed",
+    "log_execution"
+  ],
+  "destinations": [
+    "customer_support",
+    "finance",
+    "sales",
+    "legal",
+    "manual_review"
+  ]
+}

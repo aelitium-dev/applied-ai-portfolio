@@ -1,0 +1,86 @@
+﻿[
+  {
+    "lead_id": "lead_001",
+    "lead_type": "pricing_request",
+    "priority": "medium",
+    "route_to": "crm_sales",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_002",
+    "lead_type": "demo_request",
+    "priority": "medium",
+    "route_to": "crm_sales",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_003",
+    "lead_type": "support_misroute",
+    "priority": "high",
+    "route_to": "manual_review",
+    "needs_human_review": true
+  },
+  {
+    "lead_id": "lead_004",
+    "lead_type": "enterprise_inquiry",
+    "priority": "high",
+    "route_to": "crm_enterprise",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_005",
+    "lead_type": "partnership",
+    "priority": "medium",
+    "route_to": "notion_partnerships",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_006",
+    "lead_type": "support_misroute",
+    "priority": "high",
+    "route_to": "support_queue",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_007",
+    "lead_type": "pricing_request",
+    "priority": "medium",
+    "route_to": "crm_sales",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_008",
+    "lead_type": "enterprise_inquiry",
+    "priority": "high",
+    "route_to": "crm_enterprise",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_009",
+    "lead_type": "low_intent",
+    "priority": "low",
+    "route_to": "manual_review",
+    "needs_human_review": true
+  },
+  {
+    "lead_id": "lead_010",
+    "lead_type": "enterprise_inquiry",
+    "priority": "high",
+    "route_to": "manual_review",
+    "needs_human_review": true
+  },
+  {
+    "lead_id": "lead_011",
+    "lead_type": "pricing_request",
+    "priority": "medium",
+    "route_to": "crm_sales",
+    "needs_human_review": false
+  },
+  {
+    "lead_id": "lead_012",
+    "lead_type": "enterprise_inquiry",
+    "priority": "medium",
+    "route_to": "crm_enterprise",
+    "needs_human_review": false
+  }
+]

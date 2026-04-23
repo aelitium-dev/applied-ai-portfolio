@@ -1,0 +1,122 @@
+﻿[
+  {
+    "lead_id": "lead_001",
+    "source": "website_form",
+    "name": "Claire Martin",
+    "company": "Nordic Retail Ops",
+    "role": "Operations Manager",
+    "country": "France",
+    "team_size": 18,
+    "message": "Hello, we want to understand pricing for a team of around 18 users and whether onboarding support is included."
+  },
+  {
+    "lead_id": "lead_002",
+    "source": "landing_page",
+    "name": "Daniel Costa",
+    "company": "BlueRiver Labs",
+    "role": "Founder",
+    "country": "Portugal",
+    "team_size": 6,
+    "message": "Could we schedule a demo next week? We are comparing workflow automation tools for our internal team."
+  },
+  {
+    "lead_id": "lead_003",
+    "source": "email_capture",
+    "name": "Unknown",
+    "company": "",
+    "role": "",
+    "country": "Unknown",
+    "team_size": 0,
+    "message": "Need help with invoice issue and maybe pricing. Please answer quickly."
+  },
+  {
+    "lead_id": "lead_004",
+    "source": "website_form",
+    "name": "Hanna Becker",
+    "company": "MedAxis Group",
+    "role": "Head of Digital Transformation",
+    "country": "Germany",
+    "team_size": 300,
+    "message": "We are evaluating LLM workflow automation across multiple departments and would like to discuss security review, deployment architecture, and enterprise support."
+  },
+  {
+    "lead_id": "lead_005",
+    "source": "referral",
+    "name": "Marc Legrand",
+    "company": "Legrand Advisory",
+    "role": "Partner",
+    "country": "France",
+    "team_size": 12,
+    "message": "We work with several firms that may benefit from your platform and would like to explore a partnership conversation."
+  },
+  {
+    "lead_id": "lead_006",
+    "source": "website_form",
+    "name": "Nadia Silva",
+    "company": "Studio N",
+    "role": "Designer",
+    "country": "Portugal",
+    "team_size": 2,
+    "message": "Hi, I cannot access my current account anymore. Can someone reset my login?"
+  },
+  {
+    "lead_id": "lead_007",
+    "source": "ad_campaign",
+    "name": "Growth Team",
+    "company": "ScaleFuel",
+    "role": "",
+    "country": "United Kingdom",
+    "team_size": 4,
+    "message": "Interested in trying your solution. Send pricing and maybe a quick walkthrough."
+  },
+  {
+    "lead_id": "lead_008",
+    "source": "website_form",
+    "name": "Elise Bernard",
+    "company": "Union Habitat Europe",
+    "role": "Procurement Lead",
+    "country": "France",
+    "team_size": 120,
+    "message": "Before any pilot, our team needs documentation on data retention, audit trail, role-based access, and procurement process alignment."
+  },
+  {
+    "lead_id": "lead_009",
+    "source": "landing_page",
+    "name": "Promo Bot",
+    "company": "LeadStorm Max",
+    "role": "",
+    "country": "Unknown",
+    "team_size": 0,
+    "message": "We can help you generate 10000 qualified leads instantly. Reply to get featured in our directory."
+  },
+  {
+    "lead_id": "lead_010",
+    "source": "website_form",
+    "name": "Julia Moreno",
+    "company": "CarePath",
+    "role": "COO",
+    "country": "Spain",
+    "team_size": 45,
+    "message": "We need a demo and pricing, but we also need to understand whether your workflows can be adapted to regulated document review."
+  },
+  {
+    "lead_id": "lead_011",
+    "source": "email_capture",
+    "name": "Thomas Weber",
+    "company": "FinBridge",
+    "role": "Product Lead",
+    "country": "Germany",
+    "team_size": 35,
+    "message": "We are evaluating tools for internal operations automation. Please share pricing and typical implementation timelines."
+  },
+  {
+    "lead_id": "lead_012",
+    "source": "referral",
+    "name": "Ana Ferreira",
+    "company": "Aster Legal Ops",
+    "role": "Innovation Counsel",
+    "country": "Portugal",
+    "team_size": 28,
+    "message": "We are interested in seeing whether your system can support legal operations workflows. A short exploratory meeting would help."
+  }
+]

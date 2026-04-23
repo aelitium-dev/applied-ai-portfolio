@@ -1,0 +1,58 @@
+﻿{
+    "name":  "Global Error Workflow",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "id":  "90d3148f-bd91-42e5-ba80-76dc5211c95e",
+                      "name":  "Error Trigger",
+                      "type":  "n8n-nodes-base.errorTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       260,
+                                       300
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const payload = $input.first().json;\nreturn [{\n  json: {\n    workflow_name: payload.workflow?.name || null,\n    execution_id: payload.execution?.id || null,\n    error_message: payload.execution?.error?.message || payload.error?.message || \u0027Unknown error\u0027,\n    failed_node: payload.execution?.lastNodeExecuted || null,\n    timestamp: new Date().toISOString(),\n    severity: \u0027high\u0027,\n    recommended_action: \u0027Inspect workflow execution and replay if safe.\u0027\n  }\n}];"
+                                     },
+                      "id":  "3080071b-45e0-4981-be57-ae5e8e95a98d",
+                      "name":  "Build Error Log",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       560,
+                                       300
+                                   ]
+                  }
+              ],
+    "connections":  {
+                        "Error Trigger":  {
+                                              "main":  [
+                                                           {
+                                                               "node":  "Build Error Log",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                          }
+                    },
+    "pinData":  {
+
+                },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1"
+                 },
+    "versionId":  "4c50deff-a2c7-4e36-90af-676095ddd13f",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "applied-ai-portfolio"
+             },
+    "id":  "global-error-workflow",
+    "tags":  [
+
+             ]
+}

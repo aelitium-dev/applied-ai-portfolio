@@ -1,0 +1,21 @@
+﻿{
+  "name": "Lead Intake Router",
+  "goal": "Classify and route inbound leads to the right operational destination",
+  "steps": [
+    "receive_lead_payload",
+    "normalize_fields",
+    "classify_with_llm",
+    "validate_json_output",
+    "apply_routing_rules",
+    "create_review_flag_if_needed",
+    "write_to_crm_or_notion",
+    "log_execution"
+  ],
+  "destinations": [
+    "crm_sales",
+    "crm_enterprise",
+    "notion_partnerships",
+    "support_queue",
+    "manual_review"
+  ]
+}

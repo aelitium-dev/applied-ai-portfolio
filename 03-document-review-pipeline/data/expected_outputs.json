@@ -1,0 +1,50 @@
+﻿[
+  {
+    "document_id": "doc_001",
+    "document_type": "service_agreement",
+    "risk_level": "low",
+    "needs_human_review": false
+  },
+  {
+    "document_id": "doc_002",
+    "document_type": "invoice",
+    "risk_level": "low",
+    "needs_human_review": false
+  },
+  {
+    "document_id": "doc_003",
+    "document_type": "service_agreement",
+    "risk_level": "medium",
+    "needs_human_review": true
+  },
+  {
+    "document_id": "doc_004",
+    "document_type": "data_processing_addendum",
+    "risk_level": "medium",
+    "needs_human_review": true
+  },
+  {
+    "document_id": "doc_005",
+    "document_type": "statement_of_work",
+    "risk_level": "medium",
+    "needs_human_review": true
+  },
+  {
+    "document_id": "doc_006",
+    "document_type": "policy",
+    "risk_level": "low",
+    "needs_human_review": false
+  },
+  {
+    "document_id": "doc_007",
+    "document_type": "service_agreement",
+    "risk_level": "medium",
+    "needs_human_review": true
+  },
+  {
+    "document_id": "doc_008",
+    "document_type": "unknown",
+    "risk_level": "high",
+    "needs_human_review": true
+  }
+]

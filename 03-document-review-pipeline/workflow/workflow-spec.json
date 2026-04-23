@@ -1,0 +1,20 @@
+﻿{
+  "name": "Document Review Pipeline",
+  "goal": "Extract structured data from business documents and flag risky cases for review",
+  "steps": [
+    "receive_document_text",
+    "extract_with_llm",
+    "validate_schema",
+    "apply_rule_checks",
+    "assign_risk_level",
+    "set_human_review_flag",
+    "store_report",
+    "log_execution"
+  ],
+  "review_conditions": [
+    "missing_required_fields",
+    "conflicting_payment_terms",
+    "ambiguous_document_type",
+    "risk_level_medium_or_high"
+  ]
+}
