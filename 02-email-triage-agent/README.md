@@ -1,107 +1,149 @@
-﻿# Email Triage Agent
+# Email Triage Agent
 
-## Overview
+Automated email classification and routing pipeline built with n8n and Claude (Anthropic).
 
-This project simulates an AI-assisted email triage workflow that classifies incoming business emails, assigns a priority level, routes them to the appropriate team, and flags uncertain cases for human review.
+Triages inbound emails in real time, assigns priority, routes to the correct team, and escalates uncertain or high-risk cases to human review — without manual intervention.
 
-The goal is to show deployment-oriented system thinking: structured outputs, validation, failure handling, and operational routing.
+---
 
-## Problem
+## What it does
 
-Operations teams receive mixed inbound email across support, billing, legal, sales, and spam. The challenge is to convert noisy unstructured text into usable actions without losing urgent or sensitive cases.
+An email arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to classify the email, validates the model output against strict enums, applies business routing rules, and persists the result.
 
-## What the system does
+Total processing time: ~1.4–1.6 seconds end-to-end.
 
-For each incoming email, the workflow:
+```
+Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
+       → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
+```
 
-1. ingests subject, sender, and body
-2. normalizes the content
-3. classifies the message
-4. assigns a priority
-5. routes it to a target team
-6. generates a short summary
-7. triggers manual review when needed
-8. logs the result
+---
 
-## Categories
+## Architecture decisions
 
-- `support`
-- `billing`
-- `sales`
-- `spam`
-- `legal`
-- `urgent_other`
+### Same payload construction pattern as Lead Intake Router
 
-## Teams
+n8n expressions embedded inside raw JSON body strings are not evaluated — they are sent as literal text. The fix, validated in the Lead Intake Router, is applied here identically: a **Build Claude Payload** Code node constructs the full API payload with `JSON.stringify()`, and the HTTP Request body is `={{ $json.claude_payload }}`.
 
-- `customer_support`
-- `finance`
-- `sales`
-- `legal`
-- `manual_review`
+### Human review escalation via model + code
 
-## Example Output
+The model is instructed to set `needs_human_review: true` for complaints with aggressive tone or legal risk signals. The Validate Output node then enforces a routing override: any email with `needs_human_review: true` is routed to `manual_review`, regardless of what the model suggested for `route_to`.
 
+This two-layer approach — model signals intent, code enforces policy — means the escalation logic is always auditable and cannot be bypassed by model drift.
+
+### Strict enum validation
+
+The Validate Output node checks each field against its allowed list before any routing decision is made:
+
+- `email_category`: `billing_issue | technical_support | sales_inquiry | partnership | complaint | hr_internal | spam | other`
+- `priority`: `urgent | high | medium | low`
+- `route_to`: `billing_team | tech_support | sales | partnerships | customer_success | hr | spam_filter | manual_review`
+
+Invalid values trigger a fallback to `other / manual_review` with the reason logged in `validation_notes`.
+
+### Business routing overrides in code
+
+- `needs_human_review: true` → always `manual_review`
+- `email_category: spam` → always `spam_filter`
+- `email_category: complaint` (without human review) → always `customer_success`
+
+---
+
+## Test results
+
+Three consecutive runs, three distinct email types, zero fallbacks:
+
+**Run 1 — Billing issue**
 ```json
 {
-  "email_id": "email_004",
-  "category": "billing",
-  "priority": "high",
-  "team": "finance",
-  "summary": "Customer reports duplicate invoice charge and requests urgent correction",
+  "email_category": "billing_issue",
+  "priority": "urgent",
+  "route_to": "billing_team",
+  "summary": "Customer reports duplicate charge of 890 EUR for invoice #4821 requiring immediate refund processing.",
   "needs_human_review": false,
-  "confidence_note": "Specific billing issue with explicit urgency"
+  "validation_status": "ok"
 }
 ```
 
-## Workflow Summary
+**Run 2 — Technical support (production blocking)**
+```json
+{
+  "email_category": "technical_support",
+  "priority": "urgent",
+  "route_to": "tech_support",
+  "summary": "Production API integration failure with 401 authentication errors blocking customer deployment — requires immediate technical investigation",
+  "needs_human_review": false,
+  "validation_status": "ok"
+}
+```
 
-The project models a workflow like:
+**Run 3 — Escalated complaint with legal threat**
+```json
+{
+  "email_category": "complaint",
+  "priority": "urgent",
+  "route_to": "manual_review",
+  "summary": "Escalated customer complaint regarding unresolved issue from 3 weeks ago with threat of legal action and demand for manager; requires immediate senior review due to aggressive tone and legal risk.",
+  "needs_human_review": true,
+  "review_queue": "manual_review_queue",
+  "destination_status": "queued_for_manual_review",
+  "validation_status": "ok"
+}
+```
 
-`inbox item -> normalize -> classify with LLM -> validate -> route -> log -> review queue if needed`
+Run 3 demonstrates human oversight by design: the model identified legal risk and aggressive tone, set `needs_human_review: true`, and the routing override was applied automatically.
 
-## Production Considerations
+---
 
-- malformed JSON retries
-- multilingual handling
-- legal and compliance keyword escalation
-- human review queue design
-- monitoring of invalid outputs
-- attachment handling
+## Stack
 
-## Why this project matters
+| Component | Tool |
+|-----------|------|
+| Workflow orchestration | n8n (self-hosted, Docker) |
+| LLM classification | Claude Haiku (`claude-haiku-4-5-20251001`) |
+| API protocol | Anthropic Messages API |
+| Persistence | n8n workflow static data |
+| Trigger | HTTP webhook (POST) |
+| Runtime | Windows + Docker Desktop |
 
-Email triage is a common operational use case across support, finance, and internal operations teams. It is simple to understand, but difficult to automate reliably.
+---
 
-## Real n8n Workflow
+## What this demonstrates
 
-This project now includes a real `n8n` workflow that calls the Anthropic Messages API:
+**Structured LLM outputs** — Model constrained to a fixed JSON schema with enum fields. Output validated programmatically before routing.
 
-- `workflow/email-triage-agent.n8n.json`
+**Human oversight by design** — Escalation logic combines model signal (`needs_human_review`) with code enforcement (routing override). Neither layer alone is sufficient; together they are reliable.
 
-### Required environment variables in n8n
+**Failure handling** — Every invalid output is caught, explained, and redirected. `validation_status` and `validation_notes` make every edge case observable.
 
-- `ANTHROPIC_API_KEY`
-- `ANTHROPIC_MODEL` (optional)
+**Idempotency** — Duplicate emails detected by content hash, cached results returned without re-processing.
 
-### Notes
+**Production-aware design** — API key in n8n headers (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently.
 
-- The workflow uses a real API call inside the `Claude API Call` node.
-- The `Sample Input` node is only there to make testing immediate after import.
-- Replace `Sample Input` with Gmail, IMAP, Outlook, or another inbox source when moving to your real flow.
+---
 
-## Production Hardening Added
+## How to run
 
-The local workflow now includes:
+1. Start n8n: `docker start n8n` → `localhost:5678`
+2. Import `email-triage-agent.n8n.json`
+3. Set Anthropic API key in the HTTP Request node headers
+4. Publish the workflow
+5. Send a POST request to `http://localhost:5678/webhook/email-triage-agent`
 
-- 3 API retry attempts with 5-second delay inside `Claude API Call`
-- JSON parse fallback to manual review on invalid model output
-- explicit `manual_review_reason` field when validation fails
-- `review_queue` tagging for failed or ambiguous outputs
+Example payload:
 
-## Formação e Glossário
+```json
+{
+  "from": "angry@client.fr",
+  "subject": "Completely unacceptable service",
+  "body_text": "This is absolutely ridiculous. Your team promised a resolution 3 weeks ago and nothing has been done. I am considering legal action if this is not resolved by end of week. I want to speak to a manager immediately."
+}
+```
 
-Documentação de formação detalhada em português:
+Expected response: `email_category: complaint`, `needs_human_review: true`, `route_to: manual_review`, `destination_status: queued_for_manual_review`.
 
-- `docs/training-guide.pt.md`
-- `docs/glossary.pt.md`
+---
+
+## File
+
+`email-triage-agent.n8n.json` — import directly into n8n.
