@@ -1,99 +1,189 @@
-﻿# Document Review Pipeline
+# Document Review Pipeline
 
-## Overview
+Automated document extraction, risk scoring, and review routing pipeline built with n8n and Claude (Anthropic).
 
-This project simulates a document review workflow that extracts structured fields from semi-structured business documents, applies validation rules, and flags higher-risk cases for human review.
+Processes inbound business documents, extracts structured fields, scores risk level, and queues high-risk documents for human review — without manual triage.
 
-The emphasis is on combining LLM extraction with deterministic checks to produce outputs that are easier to trust, inspect, and operationalize.
+---
 
-## Problem
+## What it does
 
-Teams reviewing contracts, policies, statements of work, or administrative documents often lose time on repetitive extraction and consistency checks. The problem is not just reading the document, but making the output operational:
+A document arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to extract fields and assess risk, validates and scores the output using business rules, and persists the result.
 
-- extract the right fields
-- detect inconsistencies
-- identify risk indicators
-- decide when a human should review
+Total processing time: ~2–3 seconds end-to-end (higher token count than classification-only pipelines).
 
-## What the system does
+```
+Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
+       → Build Claude Payload → HTTP Request (Claude API) → Validate and Score → Persist Result
+```
 
-For each document, the workflow:
+---
 
-1. receives extracted text
-2. identifies the document type
-3. extracts key fields
-4. applies validation rules
-5. summarizes issues found
-6. assigns a risk level
-7. flags documents for human review when needed
-8. logs the result
+## What makes this different from the other pipelines
 
-## Example Output
+The Lead Intake Router and Email Triage Agent classify a short input into a fixed category. This pipeline does something structurally different:
 
+- **Field extraction**: Claude reads unstructured document text and extracts specific fields into a structured object (parties, amounts, dates, payment terms, governing law, auto-renewal)
+- **Risk scoring**: a numeric score (0–6) is computed from risk level + flag count, not just a label
+- **Multi-signal review trigger**: `review_required` is set by two independent rules — `risk_level: high` OR `risk_flags >= 2` — enforced in code after the model output
+
+---
+
+## Architecture decisions
+
+### Richer Claude output with structured key_fields
+
+The prompt instructs Claude to return a `key_fields` object with fixed keys, and to use `null` for fields not present in the document. This makes downstream processing deterministic — every response has the same schema regardless of document type.
+
+### Numeric risk score computed in code
+
+The model returns a `risk_level` enum. The validator converts this to a numeric base score (high=3, medium=2, low=1, none=0) and adds a flag bonus (up to +3 for flag count). This produces a 0–6 score that can be used for prioritisation or SLA assignment without relying on the model to produce a number.
+
+### Two-condition review trigger
+
+```
+review_required = true  if  risk_level === 'high'
+review_required = true  if  risk_flags.length >= 2
+```
+
+Both conditions are enforced in the Validate and Score node regardless of what the model returned. A medium-risk document with 3 flags gets escalated; a high-risk document with no flags also gets escalated. The conditions are independent.
+
+---
+
+## Test results
+
+Three runs covering the full risk spectrum, zero fallbacks:
+
+**Run 1 — High-risk contract**
 ```json
 {
-  "document_id": "doc_003",
-  "document_type": "service_agreement",
-  "parties": ["NorthGrid", "Aster Consulting"],
-  "effective_date": "2026-05-01",
-  "amount": "12000 EUR",
-  "issues": [
-    "Payment terms conflict between section 2 and section 5"
+  "document_type": "contract",
+  "risk_level": "high",
+  "risk_score": 6,
+  "review_required": true,
+  "key_fields": {
+    "parties": "TechCorp SAS (Client) and Vendor Inc (Provider)",
+    "amount": 145000,
+    "currency": "EUR",
+    "start_date": "01/06/2026",
+    "end_date": "01/06/2028",
+    "payment_terms": "net 120 days",
+    "governing_law": "Delaware, USA",
+    "auto_renewal": true
+  },
+  "risk_flags": [
+    "Provider signature missing - contract not fully executed",
+    "Liability cap not specified",
+    "Payment terms exceed 90 days (120 days)",
+    "Contract amount exceeds 100000 EUR",
+    "Auto-renewal clause present",
+    "Governing law outside EU jurisdiction"
   ],
-  "risk_level": "medium",
-  "needs_human_review": true,
-  "confidence_note": "Core fields extracted, but consistency issue detected"
+  "risk_flag_count": 6,
+  "validation_status": "ok",
+  "destination_status": "queued_for_review"
 }
 ```
 
-## Workflow Summary
+**Run 2 — Low-risk invoice**
+```json
+{
+  "document_type": "invoice",
+  "risk_level": "low",
+  "risk_score": 1,
+  "review_required": false,
+  "key_fields": {
+    "parties": "Design Studio Lda to Acme SAS",
+    "amount": 2400,
+    "currency": "EUR",
+    "start_date": "23/04/2026",
+    "end_date": "07/05/2026",
+    "payment_terms": "14 days",
+    "governing_law": null,
+    "auto_renewal": null
+  },
+  "risk_flags": [],
+  "risk_flag_count": 0,
+  "validation_status": "ok",
+  "destination_status": "cleared_for_processing"
+}
+```
 
-The project models a workflow like:
+**Run 3 — Medium-risk NDA with problematic clauses**
+```json
+{
+  "document_type": "nda",
+  "risk_level": "medium",
+  "risk_score": 5,
+  "review_required": true,
+  "key_fields": {
+    "parties": "DataFlow Inc and ConsultCo",
+    "governing_law": "France",
+    "auto_renewal": true
+  },
+  "risk_flags": [
+    "Auto-renewal clause present without opt-out mechanism specified",
+    "No carve-out for publicly available information creates overly broad confidentiality obligations",
+    "Governing law is France, outside typical common law jurisdictions"
+  ],
+  "risk_flag_count": 3,
+  "validation_status": "ok",
+  "destination_status": "queued_for_review"
+}
+```
 
-`document text -> LLM extraction -> schema validation -> rule checks -> risk classification -> log -> review queue`
+Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high), but 3 flags triggered `review_required: true` via the flag-count rule.
 
-## Production Considerations
+---
 
-- OCR quality and missing text
-- model output validation
-- rule-based checks over extracted fields
-- document versioning
-- audit trail and retention
-- privacy handling
+## Stack
 
-## Why this project matters
+| Component | Tool |
+|-----------|------|
+| Workflow orchestration | n8n (self-hosted, Docker) |
+| LLM extraction + assessment | Claude Haiku (`claude-haiku-4-5-20251001`) |
+| API protocol | Anthropic Messages API |
+| Persistence | n8n workflow static data |
+| Trigger | HTTP webhook (POST) |
+| Runtime | Windows + Docker Desktop |
 
-This use case is useful for enterprise workflows because it shows how to combine probabilistic extraction with deterministic controls, which is a strong pattern for applied AI systems.
+---
 
-## Real n8n Workflow
+## What this demonstrates
 
-This project now includes a real `n8n` workflow that calls the Anthropic Messages API:
+**Structured field extraction** — Claude reads unstructured text and returns a consistent schema with typed fields. Not classification — extraction.
 
-- `workflow/document-review-pipeline.n8n.json`
+**Multi-signal risk scoring** — Risk is computed from two independent signals (level + flags) and expressed as a numeric score. Gives downstream systems something to act on.
 
-### Required environment variables in n8n
+**Auditable review triggers** — Every escalation has a documented reason. `risk_flags` is a list of specific issues, not a generic label.
 
-- `ANTHROPIC_API_KEY`
-- `ANTHROPIC_MODEL` (optional)
+**Separation of model and policy** — The model identifies signals; the code makes the review decision. The policy (when to escalate) is readable, testable, and not hidden inside a prompt.
 
-### Notes
+**Failure handling** — JSON parse failures default to `risk_level: high` and `review_required: true`. The safest fallback for a document pipeline is always escalation, not clearance.
 
-- The workflow uses a real API call inside the `Claude API Call` node.
-- The `Sample Input` node is only there to make testing immediate after import.
-- Replace `Sample Input` with file ingestion, OCR output, or storage triggers when moving to your real flow.
+---
 
-## Production Hardening Added
+## How to run
 
-The local workflow now includes:
+1. Start n8n: `docker start n8n` → `localhost:5678`
+2. Import `document-review-pipeline.n8n.json`
+3. Set Anthropic API key in the HTTP Request node headers
+4. Publish the workflow
+5. Send a POST request to `http://localhost:5678/webhook/document-review-pipeline`
 
-- 3 API retry attempts with 5-second delay inside `Claude API Call`
-- JSON parse fallback to manual review on invalid model output
-- explicit `manual_review_reason` field when validation fails
-- `review_queue` tagging for failed or ambiguous outputs
+Example payload:
 
-## Formação e Glossário
+```json
+{
+  "document_id": "doc-001",
+  "content": "SERVICE AGREEMENT between TechCorp SAS (Client) and Vendor Inc (Provider). Duration: 24 months starting 01/06/2026, auto-renewal unless cancelled 30 days before expiry. Total value: 145000 EUR. Payment terms: net 120 days. Liability cap: not specified. Governing law: Delaware, USA. Signatures: Client signed. Provider signature: MISSING."
+}
+```
 
-Documentação de formação detalhada em português:
+Expected response: `risk_level: high`, `risk_score: 6`, `review_required: true`, `destination_status: queued_for_review`.
 
-- `docs/training-guide.pt.md`
-- `docs/glossary.pt.md`
+---
+
+## File
+
+`document-review-pipeline.n8n.json` — import directly into n8n.
