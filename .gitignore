@@ -1,0 +1,19 @@
+# Obsidian
+.obsidian/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.env
+.env*
+secrets.*
+
+# n8n exports com credenciais
+*credentials*
+
+# Duplicados e temporários
+*_OLD.*
+*_backup.*
+*.tmp
