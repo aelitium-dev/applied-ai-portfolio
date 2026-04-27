@@ -106,7 +106,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 | Workflow orchestration | n8n (self-hosted, Docker) |
 | LLM classification | Claude Haiku (`claude-haiku-4-5-20251001`) |
 | API protocol | Anthropic Messages API |
-| Persistence | n8n workflow static data |
+| Persistence | JSON file in the n8n Docker volume |
 | Trigger | HTTP webhook (POST) |
 | Runtime | Windows + Docker Desktop |
 
@@ -122,7 +122,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 
 **Idempotency** — Duplicate leads are detected by content hash and return cached results without re-processing.
 
-**Production-aware design** — API key stored in n8n credentials (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently. Audit log persisted per execution.
+**Production-aware design** - API key stored in the n8n container environment (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently. Audit log persisted per execution.
 
 ---
 
@@ -130,7 +130,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
 2. Import `workflow/lead-intake-router.n8n.json`
-3. Set Anthropic API key in the HTTP Request node headers
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/lead-intake-router`
 

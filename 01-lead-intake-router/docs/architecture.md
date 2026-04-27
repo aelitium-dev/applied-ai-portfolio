@@ -33,11 +33,15 @@ The workflow generates an `idempotency_key` so repeated inputs can be recognised
 
 ### 4. Check Existing Result
 
-The workflow looks in `workflow static data` for an already persisted result associated with the same `idempotency_key`.
+The workflow looks in a small JSON file in the n8n Docker volume for an already persisted result associated with the same `idempotency_key`.
 
-### 5. HTTP Request
+### 5. Build Claude Payload
 
-The Anthropic Messages API is called through an `HTTP Request` node. The prompt asks for structured JSON containing:
+The workflow constructs the full Anthropic request body in a Code node and exposes it as `claude_payload`.
+
+### 6. HTTP Request
+
+The Anthropic Messages API is called through an `HTTP Request` node. Its raw body is only `={{ $json.claude_payload }}`. The prompt asks for structured JSON containing:
 
 - lead type
 - priority
@@ -46,13 +50,13 @@ The Anthropic Messages API is called through an `HTTP Request` node. The prompt 
 - human review flag
 - confidence note
 
-### 6. Validate Output
+### 7. Validate Output
 
 The model output is parsed, checked against allowed enums, and forced into a safe fallback if the JSON is invalid or incomplete.
 
-### 7. Persist Result
+### 8. Persist Result
 
-The final result is stored in `workflow static data` together with a small execution log.
+The final result is stored in `/home/node/.n8n/storage/lead-intake-router-results.json` together with a small execution log.
 
 ## Current n8n Flow
 
@@ -60,13 +64,14 @@ The final result is stored in `workflow static data` together with a small execu
 2. `Normalize Input`
 3. `Build Idempotency Key`
 4. `Check Existing Result`
-5. `HTTP Request`
-6. `Validate Output`
-7. `Persist Result`
+5. `Build Claude Payload`
+6. `HTTP Request`
+7. `Validate Output`
+8. `Persist Result`
 
 ## Current limitations
 
-- The workflow already stores results and logs in `workflow static data`.
+- The workflow stores results and logs in a JSON file inside the n8n Docker volume.
 - The current export still sends the request through `HTTP Request` even if a duplicate is detected earlier.
 - The next hardening step is an explicit conditional branch before `HTTP Request` to skip the upstream call entirely on duplicate hits.
 

@@ -1,0 +1,17 @@
+Lead Intake Router — Duplicate Proof
+
+Run 1:
+idempotency_key: lead_6d81b876
+idempotency_hit: False
+storage_lookup: miss
+request_status: processed
+duplicate_handling: processed_and_persisted
+total_persisted: 3
+
+Run 2:
+idempotency_key: lead_6d81b876
+idempotency_hit: True
+storage_lookup: hit
+request_status: duplicate_replayed
+duplicate_handling: returned_cached_result
+total_persisted: 3

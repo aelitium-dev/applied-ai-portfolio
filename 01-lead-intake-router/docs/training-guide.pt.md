@@ -178,7 +178,7 @@ Sem esta chave, o sistema não consegue tratar duplicados de forma inteligente.
 
 ### 7.4 `Check Existing Result`
 
-Este node consulta o armazenamento persistente do workflow para ver se já existe um resultado guardado para a mesma `idempotency_key`.
+Este node consulta um ficheiro JSON persistente no volume Docker do n8n para ver se já existe um resultado guardado para a mesma `idempotency_key`.
 
 Se já existir, o sistema deve idealmente devolver esse resultado e evitar repetir a classificação.
 
@@ -213,7 +213,7 @@ Se houver problema, entra fallback.
 
 ### 7.7 `Persist Result`
 
-Este node guarda o resultado final no armazenamento persistente do workflow.
+Este node guarda o resultado final no ficheiro persistente do workflow.
 
 Também cria um log resumido da execução.
 
@@ -287,15 +287,15 @@ Com persistência, ficas com:
 - base para deduplicação
 - rastreabilidade
 
-Neste projeto, a persistência está a ser feita com `workflow static data` do n8n.
+Neste projeto, a persistência está a ser feita num ficheiro JSON dentro do volume Docker do n8n: `/home/node/.n8n/storage/lead-intake-router-results.json`.
 
 Isto não é o estado final ideal de produção, mas é suficientemente real para um projeto âncora de portefólio.
 
 ---
 
-## 11. Porque foi usada `workflow static data`
+## 11. Porque foi usado armazenamento local no volume n8n
 
-Foi usada `workflow static data` porque dá três vantagens importantes:
+Foi usado armazenamento local no volume n8n porque dá três vantagens importantes:
 
 1. funciona dentro do próprio n8n
 2. evita dependência imediata de Postgres, Redis ou Data Store
