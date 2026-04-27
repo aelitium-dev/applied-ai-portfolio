@@ -166,7 +166,7 @@ Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high),
 ## How to run
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
-2. Import `document-review-pipeline.n8n.json`
+2. Import `workflow/document-review-pipeline.n8n.json`
 3. Set Anthropic API key in the HTTP Request node headers
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/document-review-pipeline`
@@ -186,4 +186,4 @@ Expected response: `risk_level: high`, `risk_score: 6`, `review_required: true`,
 
 ## File
 
-`document-review-pipeline.n8n.json` — import directly into n8n.
+`workflow/document-review-pipeline.n8n.json` — import directly into n8n.

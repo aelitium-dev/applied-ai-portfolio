@@ -125,7 +125,7 @@ Run 3 demonstrates human oversight by design: the model identified legal risk an
 ## How to run
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
-2. Import `email-triage-agent.n8n.json`
+2. Import `workflow/email-triage-agent.n8n.json`
 3. Set Anthropic API key in the HTTP Request node headers
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/email-triage-agent`
@@ -146,4 +146,4 @@ Expected response: `email_category: complaint`, `needs_human_review: true`, `rou
 
 ## File
 
-`email-triage-agent.n8n.json` — import directly into n8n.
+`workflow/email-triage-agent.n8n.json` — import directly into n8n.

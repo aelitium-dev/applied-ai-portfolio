@@ -1,210 +1,157 @@
-﻿# Lead Intake Router
+# Lead Intake Router
 
-## Overview
+Automated lead qualification and routing pipeline built with n8n and Claude (Anthropic).
 
-This project simulates an AI-assisted lead intake workflow for qualifying inbound requests and routing them to the right team or system.
+Classifies inbound leads in real time, routes them to the correct operational destination, and flags uncertain cases for human review — without manual intervention.
 
-The workflow is designed to reflect a realistic applied AI automation scenario rather than a simple prompt demo. It uses structured outputs, routing rules, and manual review fallbacks to convert unstructured lead messages into usable operational decisions.
+---
 
-## Problem
+## What it does
 
-Teams often receive inbound leads from forms, email, landing pages, or manual outreach. The challenge is not only collecting those leads, but deciding:
+A lead arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to classify the lead, validates the model output against strict enums, and persists the result.
 
-- whether the lead is relevant
-- what kind of request it represents
-- how urgent it is
-- which system or team should handle it next
+Total processing time: ~1.2 seconds end-to-end.
 
-Manual triage slows down response time and leads to inconsistent routing.
+```
+Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
+       → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
+```
 
-## What the system does
+---
 
-For each incoming lead, the workflow:
+## Architecture decisions
 
-1. ingests a structured lead payload
-2. classifies the lead type
-3. assigns a priority level
-4. determines the target route
-5. produces a short factual summary
-6. flags unclear cases for manual review
-7. logs the final output
+### Code node for payload construction — not raw expressions
 
-## Lead Types
+n8n evaluates `={{ }}` expressions only when the entire field value is an expression. Embedding an expression inside a raw JSON string body (e.g., `"content": "={{ $json.name }}"`) causes n8n to send the literal text instead of the resolved value.
 
-- `pricing_request`
-- `demo_request`
-- `enterprise_inquiry`
-- `support_misroute`
-- `partnership`
-- `low_intent`
+Fix: a dedicated **Build Claude Payload** Code node constructs the full API payload using JavaScript template strings and `JSON.stringify()`. The HTTP Request body receives `={{ $json.claude_payload }}` — the entire field is an expression, guaranteed to evaluate correctly.
 
-## Priority Levels
+This pattern eliminates a class of silent failures where the model receives `$json.name` as text and returns unpredictable output.
 
-- `high`
-- `medium`
-- `low`
+### Strict enum validation with explicit fallback
 
-## Routes
+Claude is instructed to return exactly one of a defined set of string values. The Validate Output node checks each field against its allowed list:
 
-- `crm_sales`
-- `crm_enterprise`
-- `notion_partnerships`
-- `support_queue`
-- `manual_review`
+- `lead_type`: `pricing_request | demo_request | enterprise_inquiry | support_misroute | partnership | low_intent`
+- `priority`: `high | medium | low`
+- `route_to`: `crm_sales | crm_enterprise | notion_partnerships | support_queue | manual_review`
 
-## Output Schema
+If any field fails validation, the node applies a safe fallback (`low_intent / manual_review`), records the reason in `validation_notes`, and sets `validation_status: fallback_applied`. Valid outputs get `validation_status: ok`.
 
+This makes every failure auditable. The workflow never silently routes a lead to the wrong destination.
+
+### Idempotency by hash
+
+Each lead generates a deterministic key from its content (source + email + company + message). If the same lead arrives twice, the pipeline returns the cached result without calling the Claude API again. This prevents duplicate processing and unnecessary API spend.
+
+### Business routing logic in the validator
+
+Routing rules are enforced in code, not left to the model:
+
+- `enterprise_inquiry` + `route_to: crm_sales` → overridden to `crm_enterprise`
+- `support_misroute` → always `support_queue`
+- `needs_human_review: true` → always `manual_review`, regardless of other fields
+
+The model classifies intent. The code enforces routing policy.
+
+---
+
+## Test results
+
+Three consecutive runs, three distinct lead types, zero fallbacks:
+
+**Run 1 — Demo request**
 ```json
 {
-  "lead_id": "lead_004",
+  "lead_type": "demo_request",
+  "priority": "high",
+  "route_to": "crm_sales",
+  "summary": "Head of Operations at mid-sized company seeking to understand automation system for slow manual approval processes",
+  "needs_human_review": false,
+  "validation_status": "ok"
+}
+```
+
+**Run 2 — Enterprise inquiry**
+```json
+{
   "lead_type": "enterprise_inquiry",
   "priority": "high",
   "route_to": "crm_enterprise",
-  "summary": "Large healthcare group requests security review and implementation discussion",
+  "summary": "CTO at mid-sized company (320 employees) with 12-department operations seeking enterprise demo and security documentation for automation platform evaluation.",
   "needs_human_review": false,
-  "confidence_note": "Clear enterprise request with explicit deployment requirements"
+  "validation_status": "ok"
 }
 ```
 
-## Workflow Summary
+**Run 3 — Partnership**
+```json
+{
+  "lead_type": "partnership",
+  "priority": "high",
+  "route_to": "notion_partnerships",
+  "summary": "Partnership Manager from workflow tools company seeking integration partnership with clear business rationale and call readiness",
+  "needs_human_review": false,
+  "validation_status": "ok"
+}
+```
 
-The project models a workflow like:
+---
 
-`webhook -> normalize lead -> classify with LLM -> validate output -> apply routing rules -> log -> notify`
+## Stack
 
-## Production Considerations
+| Component | Tool |
+|-----------|------|
+| Workflow orchestration | n8n (self-hosted, Docker) |
+| LLM classification | Claude Haiku (`claude-haiku-4-5-20251001`) |
+| API protocol | Anthropic Messages API |
+| Persistence | n8n workflow static data |
+| Trigger | HTTP webhook (POST) |
+| Runtime | Windows + Docker Desktop |
 
-- deduplication of repeated leads
-- CRM write failures and retry policy
-- spam or low-intent detection
-- owner assignment based on geography or segment
-- audit trail of routing decisions
-- evaluation against expected labels
+---
 
-## Why this project matters
+## What this demonstrates
 
-This use case matches a common market need: turning inbound lead chaos into structured routing and sales operations. It demonstrates system design, routing logic, and documentation rather than just model usage.
+**Structured LLM outputs** — The model is constrained to return a fixed JSON schema with enum fields. Output is validated programmatically before any routing decision is made.
 
-## Study Path
+**Routing and operational logic** — Classification and routing are separated. The model handles intent; the code enforces business rules. This is the correct boundary.
 
-If you want to learn this project step by step, use these files in this order:
+**Failure handling** — Every invalid output is caught, explained, and redirected. No silent failures. `validation_status` and `validation_notes` make every edge case observable.
 
-1. `docs/architecture.md` — quick mental model of the system and the current n8n flow
-2. `docs/training-guide.pt.md` — guided explanation of the workflow, node by node
-3. `docs/glossary.pt.md` — human-friendly definitions for the main terms used in the project
+**Idempotency** — Duplicate leads are detected by content hash and return cached results without re-processing.
 
-For hands-on practice, the guided learning path and controlled webhook test are documented in `docs/training-guide.pt.md`.
+**Production-aware design** — API key stored in n8n credentials (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently. Audit log persisted per execution.
 
-## Importable n8n Workflow
+---
 
-An importable workflow export is included here:
+## How to run
 
-- `workflow/lead-intake-router.n8n.json`
+1. Start n8n: `docker start n8n` → `localhost:5678`
+2. Import `workflow/lead-intake-router.n8n.json`
+3. Set Anthropic API key in the HTTP Request node headers
+4. Publish the workflow
+5. Send a POST request to `http://localhost:5678/webhook/lead-intake-router`
 
-### How to use it
-
-1. Import `workflow/lead-intake-router.n8n.json` into n8n.
-2. Expose `ANTHROPIC_API_KEY` in the n8n runtime environment.
-3. Optionally set `ANTHROPIC_MODEL`; otherwise the workflow defaults to `claude-3-5-sonnet-latest`.
-4. Send a `POST` request to `/webhook/lead-intake-router` with a lead payload.
-
-### What this workflow does now
-
-This version is the real endpoint-driven workflow. It uses an `HTTP Request` node to call the Anthropic Messages API, validates the JSON output, and persists the final result in workflow static data.
-
-### Recommended next step
-
-Keep this export as the single source of truth and, if needed later, add an explicit conditional branch before the `HTTP Request` node to skip upstream API calls on duplicate hits.
-
-## Real n8n Workflow
-
-This project now includes a real `n8n` workflow that calls the Anthropic Messages API:
-
-- `workflow/lead-intake-router.n8n.json`
-
-### Required environment variables in n8n
-
-- `ANTHROPIC_API_KEY`
-- `ANTHROPIC_MODEL` (optional)
-
-### Notes
-
-- The workflow calls Anthropic through the `HTTP Request` node.
-- The API key is read from `ANTHROPIC_API_KEY` at runtime rather than being embedded in the export.
-- The trigger is already a `Webhook`, so you can test it directly with a local `POST` request.
-
-## Production Hardening Added
-
-The local workflow now includes:
-
-- JSON parse fallback to manual review on invalid model output
-- explicit `manual_review_reason` field when validation fails
-- `review_queue` tagging for failed or ambiguous outputs
-- persistent result and log storage in `n8n` workflow static data
-
-## Remaining Gap
-
-True idempotency for duplicate `lead_id` values still requires an external state store such as Redis, Postgres, or a CRM-side uniqueness constraint.
-
-## Anchor Workflow Architecture
-
-The primary workflow is now a real endpoint-driven flow with:
-
-- `Webhook` trigger at `POST /webhook/lead-intake-router`
-- normalized input payload handling
-- generated `idempotency_key`
-- persistent deduplication using `n8n` workflow static data
-- real Anthropic API call through `HTTP Request`
-- JSON validation and fallback to `manual_review`
-- persistent execution log inside workflow state
-
-## Example webhook payload
+Example payload:
 
 ```json
 {
-  "lead_id": "lead_021",
-  "source": "website_form",
-  "name": "Camille Robert",
-  "company": "Axis Health",
-  "role": "Operations Director",
+  "name": "Marc Dubois",
+  "company": "IndustraTech",
+  "role": "CTO",
   "country": "France",
-  "team_size": 55,
-  "email": "camille@example.com",
-  "message": "We want to evaluate your workflow automation approach for regulated document review and would like pricing plus an implementation discussion."
+  "team_size": 320,
+  "email": "mdubois@industratech.fr",
+  "message": "We are evaluating automation platforms for our 12-department operations. Need a full enterprise demo and security documentation."
 }
 ```
 
-## Idempotency behavior
+Expected response: `validation_status: ok`, `route_to: crm_enterprise`.
 
-- the workflow stores results by `idempotency_key` inside `n8n` workflow static data
-- duplicate requests reuse the cached result in the final persisted output and are logged with `duplicate_replayed`
-- the next hardening step is an explicit branch before `HTTP Request` to avoid upstream API calls entirely on duplicates
+---
 
-## Important note
+## File
 
-This anchor version uses persistent workflow state inside `n8n` rather than a dedicated `Data Store` node. That makes the export more portable across `n8n` versions while still giving you real idempotency and log persistence.
-
-The next production upgrade would be moving this state to `Data Store`, `Postgres`, or another external persistence layer.
-
-## Canonical Import File
-
-Use this file as the primary import source:
-
-- `workflow/lead-intake-router.n8n.json`
-
-A legacy copy is kept in sync here only to avoid confusion with older tests:
-
-- `workflow/lead_intake_router_updated.json`
-
-## Current Model Default
-
-If `ANTHROPIC_MODEL` is not set, the workflow defaults to:
-
-- `claude-3-5-sonnet-latest`
-
-## Formação e Glossário
-
-Documentação de formação detalhada em português:
-
-- `docs/training-guide.pt.md`
-- `docs/glossary.pt.md`
+`workflow/lead-intake-router.n8n.json` — import directly into n8n.

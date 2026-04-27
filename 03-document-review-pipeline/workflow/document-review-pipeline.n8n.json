@@ -1,154 +1,147 @@
-﻿{
-    "name":  "Document Review Pipeline",
-    "nodes":  [
-                  {
-                      "parameters":  {
-
-                                     },
-                      "id":  "9f8b52b9-9449-4bc2-b1b0-5cbcf927ac76",
-                      "name":  "Manual Trigger",
-                      "type":  "n8n-nodes-base.manualTrigger",
-                      "typeVersion":  1,
-                      "position":  [
-                                       260,
-                                       300
-                                   ]
-                  },
-                  {
-                      "parameters":  {
-                                         "assignments":  {
-                                                             "assignments":  [
-                                                                                 {
-                                                                                     "id":  "a1",
-                                                                                     "name":  "document_id",
-                                                                                     "value":  "doc_003",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "a2",
-                                                                                     "name":  "document_title",
-                                                                                     "value":  "Service Agreement - conflicting payment terms",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "a3",
-                                                                                     "name":  "source",
-                                                                                     "value":  "uploaded_pdf",
-                                                                                     "type":  "string"
-                                                                                 },
-                                                                                 {
-                                                                                     "id":  "a4",
-                                                                                     "name":  "document_text",
-                                                                                     "value":  "Agreement between NorthGrid and Aster Consulting. Effective date: 2026-05-01. Section 2 states payment due within 30 days. Section 5 states payment due within 60 days. Total amount: 12000 EUR.",
-                                                                                     "type":  "string"
-                                                                                 }
-                                                                             ]
-                                                         },
-                                         "options":  {
-
-                                                     }
-                                     },
-                      "id":  "2629d361-94d8-430b-b787-5f18652a1a43",
-                      "name":  "Sample Input",
-                      "type":  "n8n-nodes-base.set",
-                      "typeVersion":  3.4,
-                      "position":  [
-                                       500,
-                                       300
-                                   ]
-                  },
-                  {
-                      "parameters":  {
-                                         "jsCode":  "const input = $input.first().json;\nconst apiKey = process.env.ANTHROPIC_API_KEY;\nconst model = process.env.ANTHROPIC_MODEL || \u0027claude-3-7-sonnet-20250219\u0027;\nconst maxAttempts = 3;\nconst retryDelayMs = 5000;\nconst sleep = (ms) =\u003e new Promise((resolve) =\u003e setTimeout(resolve, ms));\n\nif (!apiKey) {\n  throw new Error(\u0027Missing ANTHROPIC_API_KEY env var in n8n.\u0027);\n}\n\nconst prompt = `You are extracting and reviewing semi-structured business documents.\n\nReturn only valid JSON with the following schema:\n{\n  \"document_id\": \"string\",\n  \"document_type\": \"service_agreement | invoice | policy | data_processing_addendum | statement_of_work | unknown\",\n  \"parties\": [\"string\"],\n  \"effective_date\": \"YYYY-MM-DD or unknown\",\n  \"amount\": \"string\",\n  \"issues\": [\"string\"],\n  \"risk_level\": \"low | medium | high\",\n  \"needs_human_review\": true,\n  \"confidence_note\": \"short reason\"\n}\n\nRules:\n- Use only the allowed document type and risk values.\n- If key fields are missing or contradictory, add them to \"issues\".\n- If risk is medium or high, set \"needs_human_review\" to true.\n- If the document type is unclear, use \"unknown\".\n- Return JSON only.\n\nDocument payload:\n${JSON.stringify(input, null, 2)}`;\n\nlet lastError;\nfor (let attempt = 1; attempt \u003c= maxAttempts; attempt++) {\n  try {\n    const response = await fetch(\u0027https://api.anthropic.com/v1/messages\u0027, {\n      method: \u0027POST\u0027,\n      headers: {\n        \u0027x-api-key\u0027: apiKey,\n        \u0027anthropic-version\u0027: \u00272023-06-01\u0027,\n        \u0027content-type\u0027: \u0027application/json\u0027\n      },\n      body: JSON.stringify({\n        model,\n        max_tokens: 900,\n        temperature: 0,\n        messages: [{ role: \u0027user\u0027, content: prompt }]\n      })\n    });\n\n    if (!response.ok) {\n      const text = await response.text();\n      throw new Error(`Anthropic API error ${response.status}: ${text}`);\n    }\n\n    const data = await response.json();\n    const textBlock = (data.content || []).find((block) =\u003e block.type === \u0027text\u0027);\n    if (!textBlock?.text) {\n      throw new Error(\u0027Anthropic response did not contain a text block.\u0027);\n    }\n\n    return [{\n      json: {\n        ...input,\n        anthropic_model: model,\n        anthropic_id: data.id || null,\n        anthropic_retry_attempts: attempt,\n        claude_text: textBlock.text\n      }\n    }];\n  } catch (error) {\n    lastError = error;\n    if (attempt \u003c maxAttempts) {\n      await sleep(retryDelayMs);\n    }\n  }\n}\n\nthrow new Error(`Claude API call failed after ${maxAttempts} attempts: ${lastError.message}`);"
-                                     },
-                      "id":  "1546b445-d158-45eb-aae5-ab45587d53fe",
-                      "name":  "Claude API Call",
-                      "type":  "n8n-nodes-base.code",
-                      "typeVersion":  2,
-                      "position":  [
-                                       800,
-                                       300
-                                   ]
-                  },
-                  {
-                      "parameters":  {
-                                         "jsCode":  "const original = $input.first().json;\nlet raw = String(original.claude_text || \u0027\u0027).trim();\nraw = raw.replace(/^```json\\s*/i, \u0027\u0027).replace(/^```\\s*/i, \u0027\u0027).replace(/\\s*```$/i, \u0027\u0027);\n\nconst allowedTypes = [\u0027service_agreement\u0027, \u0027invoice\u0027, \u0027policy\u0027, \u0027data_processing_addendum\u0027, \u0027statement_of_work\u0027, \u0027unknown\u0027];\nconst allowedRisk = [\u0027low\u0027, \u0027medium\u0027, \u0027high\u0027];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push(\u0027Invalid JSON returned by Claude\u0027);\n  parsed = {\n    document_id: original.document_id,\n    document_type: \u0027unknown\u0027,\n    parties: [],\n    effective_date: \u0027unknown\u0027,\n    amount: \u0027unknown\u0027,\n    issues: [\u0027Model output invalid\u0027],\n    risk_level: \u0027high\u0027,\n    needs_human_review: true,\n    confidence_note: \u0027Fallback applied after invalid model output\u0027\n  };\n}\n\nif (!allowedTypes.includes(parsed.document_type)) {\n  validationNotes.push(\u0027Invalid document_type\u0027);\n  parsed.document_type = \u0027unknown\u0027;\n}\nif (!allowedRisk.includes(parsed.risk_level)) {\n  validationNotes.push(\u0027Invalid risk_level\u0027);\n  parsed.risk_level = \u0027medium\u0027;\n}\nif (!Array.isArray(parsed.parties)) {\n  validationNotes.push(\u0027Invalid parties\u0027);\n  parsed.parties = [];\n}\nif (!Array.isArray(parsed.issues)) {\n  validationNotes.push(\u0027Invalid issues\u0027);\n  parsed.issues = [];\n}\nif (!parsed.amount) {\n  validationNotes.push(\u0027Missing amount\u0027);\n  parsed.amount = \u0027unknown\u0027;\n}\nif (!parsed.effective_date) {\n  validationNotes.push(\u0027Missing effective_date\u0027);\n  parsed.effective_date = \u0027unknown\u0027;\n}\n\nif (parsed.risk_level === \u0027medium\u0027 || parsed.risk_level === \u0027high\u0027) {\n  parsed.needs_human_review = true;\n}\nif (parsed.document_type === \u0027unknown\u0027) {\n  parsed.needs_human_review = true;\n}\n\nreturn [{\n  json: {\n    document_id: original.document_id,\n    document_title: original.document_title,\n    source: original.source,\n    document_text: original.document_text,\n    document_type: parsed.document_type,\n    parties: parsed.parties,\n    effective_date: parsed.effective_date,\n    amount: parsed.amount,\n    issues: parsed.issues,\n    risk_level: parsed.risk_level,\n    needs_human_review: Boolean(parsed.needs_human_review),\n    confidence_note: parsed.confidence_note || \u0027No confidence note provided\u0027,\n    validation_status: validationNotes.length ? \u0027fallback_applied\u0027 : \u0027ok\u0027,\n    validation_notes: validationNotes,\n    anthropic_model: original.anthropic_model,\n    anthropic_id: original.anthropic_id,\n    raw_model_output: original.claude_text,\n    manual_review_reason: validationNotes.length ? validationNotes.join(\u0027; \u0027) : null,\n    execution_timestamp: new Date().toISOString()\n  }\n}];"
-                                     },
-                      "id":  "cbfe82b9-30b4-43a4-a8ff-4ffc4fb2fe03",
-                      "name":  "Validate Output",
-                      "type":  "n8n-nodes-base.code",
-                      "typeVersion":  2,
-                      "position":  [
-                                       1100,
-                                       300
-                                   ]
-                  },
-                  {
-                      "parameters":  {
-                                         "jsCode":  "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    review_queue: item.needs_human_review ? \u0027manual_review_queue\u0027 : null,\n    destination_status: item.needs_human_review ? \u0027queued_for_manual_review\u0027 : \u0027ready_for_operational_routing\u0027,\n    log_entry: {\n      event: \u0027workflow_completed\u0027,\n      status: item.needs_human_review ? \u0027review_required\u0027 : \u0027completed\u0027,\n      review_queue: item.needs_human_review ? \u0027manual_review_queue\u0027 : null,\n      timestamp: item.execution_timestamp || new Date().toISOString()\n    }\n  }\n}];"
-                                     },
-                      "id":  "50e7a831-8cc2-4c99-9871-f059771bb690",
-                      "name":  "Build Log Entry",
-                      "type":  "n8n-nodes-base.code",
-                      "typeVersion":  2,
-                      "position":  [
-                                       1390,
-                                       300
-                                   ]
-                  }
-              ],
-    "connections":  {
-                        "Manual Trigger":  {
-                                               "main":  [
-                                                            {
-                                                                "node":  "Sample Input",
-                                                                "type":  "main",
-                                                                "index":  0
-                                                            }
-                                                        ]
-                                           },
-                        "Sample Input":  {
-                                             "main":  [
-                                                          {
-                                                              "node":  "Claude API Call",
-                                                              "type":  "main",
-                                                              "index":  0
-                                                          }
-                                                      ]
-                                         },
-                        "Claude API Call":  {
-                                                "main":  [
-                                                             {
-                                                                 "node":  "Validate Output",
-                                                                 "type":  "main",
-                                                                 "index":  0
-                                                             }
-                                                         ]
-                                            },
-                        "Validate Output":  {
-                                                "main":  [
-                                                             {
-                                                                 "node":  "Build Log Entry",
-                                                                 "type":  "main",
-                                                                 "index":  0
-                                                             }
-                                                         ]
-                                            }
-                    },
-    "pinData":  {
-
-                },
-    "active":  false,
-    "settings":  {
-                     "executionOrder":  "v1"
-                 },
-    "versionId":  "10fe6aff-c5eb-4632-9117-241d1521dbf4",
-    "meta":  {
-                 "templateCredsSetupCompleted":  true,
-                 "instanceId":  "applied-ai-portfolio"
-             },
-    "id":  "document-review-pipeline",
-    "tags":  [
-
-             ]
+{
+  "name": "Document Review Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "document-review-pipeline",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "c1d2e3f4-a5b6-7890-cdef-ab1234567890",
+      "name": "Document Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-128, 48],
+      "webhookId": "document-review-pipeline"
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $input.first().json;\nconst body = source.body && typeof source.body === 'object' ? source.body : source;\n\nconst normalized = {\n  document_id: body.document_id || body.id || null,\n  document_type_hint: body.document_type || null,\n  content: body.content || body.text || body.body_text || null,\n  submitted_by: body.submitted_by || null,\n  received_at: new Date().toISOString(),\n  source: body.source || 'webhook'\n};\n\nif (!normalized.content) {\n  throw new Error('Missing required field: content');\n}\n\nif (normalized.content.length < 20) {\n  throw new Error('Document content too short to process');\n}\n\nreturn [{ json: normalized }];"
+      },
+      "id": "d2e3f4a5-b6c7-8901-defa-bc2345678901",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [144, 48]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nfunction simpleHash(value) {\n  let hash = 0;\n  for (let i = 0; i < value.length; i++) {\n    hash = ((hash << 5) - hash) + value.charCodeAt(i);\n    hash |= 0;\n  }\n  return Math.abs(hash).toString(16);\n}\n\nconst basis = item.document_id || [item.submitted_by || '', item.content.substring(0, 200)].join('|');\nconst idempotencyKey = `doc_${simpleHash(basis)}`;\n\nreturn [{\n  json: {\n    ...item,\n    idempotency_key: idempotencyKey\n  }\n}];"
+      },
+      "id": "e3f4a5b6-c7d8-9012-efab-cd3456789012",
+      "name": "Build Idempotency Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [400, 48]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst store = $getWorkflowStaticData('global');\nstore.documentReviewResults = store.documentReviewResults || {};\nstore.documentReviewLogs = store.documentReviewLogs || [];\n\nconst existing = store.documentReviewResults[item.idempotency_key] || null;\n\nreturn [{\n  json: {\n    ...item,\n    idempotency_hit: Boolean(existing),\n    existing_result: existing,\n    storage_lookup: existing ? 'hit' : 'miss'\n  }\n}];"
+      },
+      "id": "f4a5b6c7-d8e9-0123-fabc-de4567890123",
+      "name": "Check Existing Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [656, 48]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst lines = [\n  'You are a document review assistant. Extract structured information from the document below and assess its risk level.',\n  '',\n  'Document:',\n  '---',\n  item.content,\n  '---',\n  '',\n  'STRICT INSTRUCTIONS:',\n  '1. Return ONLY a raw JSON object. No markdown. No explanation.',\n  '2. document_type MUST be exactly one of: invoice, contract, nda, proposal, purchase_order, compliance_report, other',\n  '3. risk_level MUST be exactly one of: high, medium, low, none',\n  '4. review_required MUST be a boolean',\n  '5. key_fields MUST be a flat object with the most important extracted values (amounts, parties, dates, terms, deadlines). Use null for fields not found.',\n  '6. risk_flags MUST be an array of strings. Each string describes one specific risk or issue found. Empty array if none.',\n  '7. summary MUST be one sentence describing the document and its risk status.',\n  '',\n  'Risk assessment rules:',\n  '- high risk: missing signatures, unfavourable termination clauses, payment terms over 90 days, liability caps absent, unusual penalty clauses, amounts over 100000',\n  '- medium risk: payment terms 30-90 days, auto-renewal clauses, jurisdiction outside EU, vague scope of work',\n  '- low risk: standard terms, amounts under 10000, short duration, clear deliverables',\n  '- none: informational document, no binding commitments',\n  '- set review_required: true if risk_level is high, or if risk_flags has 2 or more items',\n  '',\n  'JSON format (keep keys exactly as shown):',\n  '{',\n  '  \"document_type\": \"contract\",',\n  '  \"risk_level\": \"high\",',\n  '  \"review_required\": true,',\n  '  \"key_fields\": {',\n  '    \"parties\": null,',\n  '    \"amount\": null,',\n  '    \"currency\": null,',\n  '    \"start_date\": null,',\n  '    \"end_date\": null,',\n  '    \"payment_terms\": null,',\n  '    \"governing_law\": null,',\n  '    \"auto_renewal\": null',\n  '  },',\n  '  \"risk_flags\": [],',\n  '  \"summary\": \"one sentence\"',\n  '}'\n];\n\nconst prompt = lines.join('\\n');\n\nconst payload = {\n  model: 'claude-haiku-4-5-20251001',\n  max_tokens: 600,\n  messages: [\n    {\n      role: 'user',\n      content: prompt\n    }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    claude_payload: JSON.stringify(payload)\n  }\n}];"
+      },
+      "id": "a5b6c7d8-e9f0-1234-abcd-ef5678901234",
+      "name": "Build Claude Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [912, 48]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.claude_payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [1168, 48],
+      "id": "b6c7d8e9-f0a1-2345-bcde-f67890123456",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $input.first().json;\n\nlet raw = String(original.content?.[0]?.text || '').trim();\n\nraw = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/i, '')\n  .trim();\n\nconst allowedDocumentTypes = [\n  'invoice', 'contract', 'nda', 'proposal',\n  'purchase_order', 'compliance_report', 'other'\n];\n\nconst allowedRiskLevels = ['high', 'medium', 'low', 'none'];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push('Invalid JSON returned by Claude');\n  parsed = {\n    document_type: 'other',\n    risk_level: 'high',\n    review_required: true,\n    key_fields: {},\n    risk_flags: ['Model output invalid — manual review required'],\n    summary: 'Document could not be parsed; escalated to manual review.'\n  };\n}\n\n// Validate enums\nif (!allowedDocumentTypes.includes(parsed.document_type)) {\n  validationNotes.push('Invalid document_type: ' + parsed.document_type);\n  parsed.document_type = 'other';\n}\n\nif (!allowedRiskLevels.includes(parsed.risk_level)) {\n  validationNotes.push('Invalid risk_level: ' + parsed.risk_level);\n  parsed.risk_level = 'high';\n}\n\n// Validate key_fields exists\nif (!parsed.key_fields || typeof parsed.key_fields !== 'object') {\n  validationNotes.push('Missing or invalid key_fields');\n  parsed.key_fields = {};\n}\n\n// Validate risk_flags is array\nif (!Array.isArray(parsed.risk_flags)) {\n  validationNotes.push('Invalid risk_flags — expected array');\n  parsed.risk_flags = [];\n}\n\nif (!parsed.summary || !String(parsed.summary).trim()) {\n  validationNotes.push('Missing summary');\n  parsed.summary = 'Document processed.';\n}\n\n// Business rules: enforce review_required\nif (parsed.risk_level === 'high') {\n  parsed.review_required = true;\n}\n\nif (parsed.risk_flags.length >= 2) {\n  parsed.review_required = true;\n}\n\n// Risk score (numeric, for reporting)\nconst riskScoreMap = { high: 3, medium: 2, low: 1, none: 0 };\nconst baseScore = riskScoreMap[parsed.risk_level] || 0;\nconst flagBonus = Math.min(parsed.risk_flags.length, 3);\nconst riskScore = Math.min(baseScore + flagBonus, 6);\n\nreturn [\n  {\n    json: {\n      document_type: parsed.document_type,\n      risk_level: parsed.risk_level,\n      risk_score: riskScore,\n      review_required: Boolean(parsed.review_required),\n      key_fields: parsed.key_fields,\n      risk_flags: parsed.risk_flags,\n      risk_flag_count: parsed.risk_flags.length,\n      summary: parsed.summary,\n      validation_status: validationNotes.length ? 'fallback_applied' : 'ok',\n      validation_notes: validationNotes,\n      review_queue: Boolean(parsed.review_required) ? 'document_review_queue' : null,\n      destination_status: Boolean(parsed.review_required)\n        ? 'queued_for_review'\n        : 'cleared_for_processing',\n      anthropic_model: original.model,\n      anthropic_id: original.id,\n      raw_model_output: original.content?.[0]?.text || null,\n      execution_timestamp: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "c7d8e9f0-a1b2-3456-cdef-789012345678",
+      "name": "Validate and Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1424, 48]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst store = $getWorkflowStaticData('global');\nstore.documentReviewResults = store.documentReviewResults || {};\nstore.documentReviewLogs = store.documentReviewLogs || [];\n\nconst persistedResult = item.idempotency_hit\n  ? (store.documentReviewResults[item.idempotency_key] || item)\n  : item;\n\nif (!store.documentReviewResults[item.idempotency_key]) {\n  store.documentReviewResults[item.idempotency_key] = persistedResult;\n}\n\nstore.documentReviewLogs.push({\n  idempotency_key: item.idempotency_key,\n  document_id: item.document_id,\n  document_type: persistedResult.document_type,\n  risk_level: persistedResult.risk_level,\n  risk_score: persistedResult.risk_score,\n  review_required: persistedResult.review_required,\n  execution_timestamp: new Date().toISOString()\n});\n\nif (store.documentReviewLogs.length > 500) {\n  store.documentReviewLogs = store.documentReviewLogs.slice(-500);\n}\n\nreturn [{\n  json: {\n    ...persistedResult,\n    idempotency_key: item.idempotency_key,\n    idempotency_hit: item.idempotency_hit,\n    duplicate_handling: item.idempotency_hit ? 'returned_cached_result' : 'processed_and_persisted',\n    persistence_backend: 'n8n_workflow_static_data',\n    log_entry: {\n      event: 'document_review_completed',\n      status: item.idempotency_hit ? 'duplicate_replayed' : 'stored',\n      timestamp: new Date().toISOString()\n    }\n  }\n}];"
+      },
+      "id": "d8e9f0a1-b2c3-4567-defa-890123456789",
+      "name": "Persist Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 48]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Document Intake Webhook": {
+      "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]]
+    },
+    "Normalize Input": {
+      "main": [[{ "node": "Build Idempotency Key", "type": "main", "index": 0 }]]
+    },
+    "Build Idempotency Key": {
+      "main": [[{ "node": "Check Existing Result", "type": "main", "index": 0 }]]
+    },
+    "Check Existing Result": {
+      "main": [[{ "node": "Build Claude Payload", "type": "main", "index": 0 }]]
+    },
+    "Build Claude Payload": {
+      "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request": {
+      "main": [[{ "node": "Validate and Score", "type": "main", "index": 0 }]]
+    },
+    "Validate and Score": {
+      "main": [[{ "node": "Persist Result", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a4a0fe2f-2466-7779-c8e5-8e9512238daa",
+  "meta": {
+    "instanceId": "91c8f5d779737d3c15788e48e0e17dc2f50795f3cac00d1c7ccbd0bc064943ea"
+  },
+  "id": "46GvuoqrYoefLKQR",
+  "tags": []
 }
