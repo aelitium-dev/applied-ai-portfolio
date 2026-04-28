@@ -1,0 +1,302 @@
+[
+  {
+    "id": "email_001",
+    "subject": "Cannot access my account",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "technical_support",
+      "priority": "urgent",
+      "route_to": "tech_support",
+      "summary": "Customer cannot log into their account due to an error and requests urgent access recovery.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_001",
+      "email_category": "technical_support",
+      "priority": "urgent",
+      "route_to": "tech_support",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_002",
+    "subject": "Pricing for your enterprise plan",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "summary": "Prospect requests enterprise plan pricing and next steps for a 25-person team evaluation.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_002",
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_003",
+    "subject": "Special discount just for you",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "spam",
+      "priority": "low",
+      "route_to": "spam_filter",
+      "summary": "Unsolicited promotional offer for a business visibility package classified as spam.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_003",
+      "email_category": "spam",
+      "priority": "low",
+      "route_to": "spam_filter",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_004",
+    "subject": "Invoice charged twice",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "billing_issue",
+      "priority": "urgent",
+      "route_to": "billing_team",
+      "summary": "Customer reports duplicate charge on invoice 2831 needing correction today for month-end accounting close.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_004",
+      "email_category": "billing_issue",
+      "priority": "urgent",
+      "route_to": "billing_team",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_005",
+    "subject": "Contract clause clarification needed",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "partnership",
+      "priority": "medium",
+      "route_to": "partnerships",
+      "summary": "Partner legal team requests clarification on the termination clause's 30-day notice period before signing.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_005",
+      "email_category": "partnership",
+      "priority": "medium",
+      "route_to": "partnerships",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_006",
+    "subject": "Re: bug in reporting dashboard",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "technical_support",
+      "priority": "high",
+      "route_to": "tech_support",
+      "summary": "Customer reports empty values in this week's reporting dashboard exports impacting internal review.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_006",
+      "email_category": "technical_support",
+      "priority": "high",
+      "route_to": "tech_support",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_007",
+    "subject": "Need a demo for our team",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "summary": "Prospect requests a vendor demo next Tuesday or Wednesday for their operations team evaluation.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_007",
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_008",
+    "subject": "URGENT - payment blocked",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "billing_issue",
+      "priority": "urgent",
+      "route_to": "billing_team",
+      "summary": "Customer cannot process payment due to wrong legal entity name on invoice before today's payment batch.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_008",
+      "email_category": "billing_issue",
+      "priority": "urgent",
+      "route_to": "billing_team",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_009",
+    "subject": "Password reset link not working",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "technical_support",
+      "priority": "urgent",
+      "route_to": "tech_support",
+      "summary": "Customer cannot access account because the password reset link is not working after multiple attempts.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_009",
+      "email_category": "technical_support",
+      "priority": "urgent",
+      "route_to": "tech_support",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_010",
+    "subject": "Offer to boost your leads instantly",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "spam",
+      "priority": "low",
+      "route_to": "spam_filter",
+      "summary": "Unsolicited lead generation pitch promising thousands of leads classified as spam.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_010",
+      "email_category": "spam",
+      "priority": "low",
+      "route_to": "spam_filter",
+      "needs_human_review": false
+    }
+  },
+  {
+    "id": "email_011",
+    "subject": "Possible GDPR issue",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "other",
+      "priority": "urgent",
+      "route_to": "manual_review",
+      "summary": "Customer reports a potential GDPR data exposure incident requiring privacy and compliance review.",
+      "needs_human_review": true
+    },
+    "expected": {
+      "email_id": "email_011",
+      "email_category": "other",
+      "priority": "urgent",
+      "route_to": "manual_review",
+      "needs_human_review": true
+    }
+  },
+  {
+    "id": "email_012",
+    "subject": "Can we upgrade our subscription?",
+    "full_match": true,
+    "match": {
+      "category": true,
+      "priority": true,
+      "route": true,
+      "review": true
+    },
+    "output": {
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "summary": "Existing customer wants to upgrade their plan to accommodate 15 additional users next month.",
+      "needs_human_review": false
+    },
+    "expected": {
+      "email_id": "email_012",
+      "email_category": "sales_inquiry",
+      "priority": "high",
+      "route_to": "sales",
+      "needs_human_review": false
+    }
+  }
+]

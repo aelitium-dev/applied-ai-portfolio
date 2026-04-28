@@ -1,86 +1,86 @@
-﻿[
+[
   {
     "email_id": "email_001",
-    "category": "support",
-    "priority": "high",
-    "team": "customer_support",
+    "email_category": "technical_support",
+    "priority": "urgent",
+    "route_to": "tech_support",
     "needs_human_review": false
   },
   {
     "email_id": "email_002",
-    "category": "sales",
-    "priority": "medium",
-    "team": "sales",
+    "email_category": "sales_inquiry",
+    "priority": "high",
+    "route_to": "sales",
     "needs_human_review": false
   },
   {
     "email_id": "email_003",
-    "category": "spam",
+    "email_category": "spam",
     "priority": "low",
-    "team": "manual_review",
-    "needs_human_review": true
+    "route_to": "spam_filter",
+    "needs_human_review": false
   },
   {
     "email_id": "email_004",
-    "category": "billing",
-    "priority": "high",
-    "team": "finance",
+    "email_category": "billing_issue",
+    "priority": "urgent",
+    "route_to": "billing_team",
     "needs_human_review": false
   },
   {
     "email_id": "email_005",
-    "category": "legal",
-    "priority": "high",
-    "team": "legal",
+    "email_category": "partnership",
+    "priority": "medium",
+    "route_to": "partnerships",
     "needs_human_review": false
   },
   {
     "email_id": "email_006",
-    "category": "support",
+    "email_category": "technical_support",
     "priority": "high",
-    "team": "customer_support",
+    "route_to": "tech_support",
     "needs_human_review": false
   },
   {
     "email_id": "email_007",
-    "category": "sales",
-    "priority": "medium",
-    "team": "sales",
+    "email_category": "sales_inquiry",
+    "priority": "high",
+    "route_to": "sales",
     "needs_human_review": false
   },
   {
     "email_id": "email_008",
-    "category": "billing",
-    "priority": "high",
-    "team": "finance",
+    "email_category": "billing_issue",
+    "priority": "urgent",
+    "route_to": "billing_team",
     "needs_human_review": false
   },
   {
     "email_id": "email_009",
-    "category": "support",
-    "priority": "medium",
-    "team": "customer_support",
+    "email_category": "technical_support",
+    "priority": "urgent",
+    "route_to": "tech_support",
     "needs_human_review": false
   },
   {
     "email_id": "email_010",
-    "category": "spam",
+    "email_category": "spam",
     "priority": "low",
-    "team": "manual_review",
-    "needs_human_review": true
+    "route_to": "spam_filter",
+    "needs_human_review": false
   },
   {
     "email_id": "email_011",
-    "category": "legal",
-    "priority": "high",
-    "team": "legal",
+    "email_category": "other",
+    "priority": "urgent",
+    "route_to": "manual_review",
     "needs_human_review": true
   },
   {
     "email_id": "email_012",
-    "category": "sales",
-    "priority": "medium",
-    "team": "sales",
+    "email_category": "sales_inquiry",
+    "priority": "high",
+    "route_to": "sales",
     "needs_human_review": false
   }
 ]
