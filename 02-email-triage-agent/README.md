@@ -138,7 +138,7 @@ Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling
 
 **Idempotency** — Duplicate emails detected by content hash, cached results returned without re-processing.
 
-**Production-aware design** — API key in n8n headers (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently.
+**Production-aware design** — API key read from the n8n container environment (not stored in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently.
 
 ---
 
@@ -146,7 +146,7 @@ Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
 2. Import `workflow/email-triage-agent.n8n.json`
-3. Set Anthropic API key in the HTTP Request node headers
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/email-triage-agent`
 
@@ -161,6 +161,17 @@ Example payload:
 ```
 
 Expected response: `email_category: complaint`, `needs_human_review: true`, `route_to: manual_review`, `destination_status: queued_for_manual_review`.
+
+### Claude CLI eval (standalone)
+
+Run all 12 labelled emails through the prompt and compare against expected outputs:
+
+```bash
+cd 02-email-triage-agent
+python3 workflow/run_triage.py
+```
+
+Requires `claude` CLI authenticated (`claude auth login`). Prints per-email results and accuracy per dimension (category, priority, route, review flag). Saves full output to `data/triage_eval_results.json`.
 
 ---
 

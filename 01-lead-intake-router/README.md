@@ -99,6 +99,23 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 
 ---
 
+## Proof / Demo
+
+| Asset | Description |
+|-------|-------------|
+| [demo/lead-intake-router-walkthrough.mp4](demo/lead-intake-router-walkthrough.mp4) | ~48s walkthrough: full pipeline, validation step, duplicate detection |
+| [demo/duplicate-proof.json](demo/duplicate-proof.json) | Run 1 vs Run 2 — full JSON output showing `miss → processed` and `hit → duplicate_replayed` |
+| [demo/duplicate-proof.txt](demo/duplicate-proof.txt) | Human-readable summary of idempotency behaviour |
+| [screenshots/01-webhook-input.png](screenshots/01-webhook-input.png) | Webhook payload and normalised input |
+| [screenshots/02-claude-response.png](screenshots/02-claude-response.png) | Raw Claude API response before validation |
+| [screenshots/03-validation-output.png](screenshots/03-validation-output.png) | Validated output with `validation_status: ok` |
+| [screenshots/04-persisted-record.png](screenshots/04-persisted-record.png) | Persisted result in n8n file storage |
+| [screenshots/05-duplicate-test.png](screenshots/05-duplicate-test.png) | Second run returning cached result |
+| [screenshots/06-n8n-executions-3x.png](screenshots/06-n8n-executions-3x.png) | Three consecutive successful executions in n8n |
+| [screenshots/07-powershell-partnership.png](screenshots/07-powershell-partnership.png) | PowerShell output for partnership lead type |
+
+---
+
 ## Stack
 
 | Component | Tool |
