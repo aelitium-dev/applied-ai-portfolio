@@ -12,7 +12,10 @@
       "name": "Email Intake Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [-128, 48],
+      "position": [
+        -128,
+        48
+      ],
       "webhookId": "email-triage-agent"
     },
     {
@@ -23,7 +26,10 @@
       "name": "Normalize Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [144, 48]
+      "position": [
+        144,
+        48
+      ]
     },
     {
       "parameters": {
@@ -33,7 +39,10 @@
       "name": "Build Idempotency Key",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [400, 48]
+      "position": [
+        400,
+        48
+      ]
     },
     {
       "parameters": {
@@ -43,17 +52,23 @@
       "name": "Check Existing Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [656, 48]
+      "position": [
+        656,
+        48
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nconst lines = [\n  'Classify this inbound email for operational triage and routing.',\n  '',\n  'Email data:',\n  '- From: ' + (item.from || 'Unknown'),\n  '- Domain: ' + (item.from_domain || 'Unknown'),\n  '- Subject: ' + (item.subject || '(no subject)'),\n  '- Body: ' + (item.body_text || ''),\n  '',\n  'STRICT INSTRUCTIONS:',\n  '1. Return ONLY a raw JSON object. No markdown. No explanation. No extra fields.',\n  '2. email_category MUST be exactly one of these strings (copy exactly): billing_issue, technical_support, sales_inquiry, partnership, complaint, hr_internal, spam, other',\n  '3. priority MUST be exactly one of: urgent, high, medium, low',\n  '4. route_to MUST be exactly one of: billing_team, tech_support, sales, partnerships, customer_success, hr, spam_filter, manual_review',\n  '5. needs_human_review MUST be a boolean (true or false)',\n  '6. Return ONLY these 5 fields, nothing else.',\n  '',\n  'Routing logic to apply:',\n  '- billing_issue → billing_team',\n  '- technical_support → tech_support',\n  '- sales_inquiry → sales',\n  '- partnership → partnerships',\n  '- complaint → customer_success (set needs_human_review: true if tone is aggressive)',\n  '- hr_internal → hr',\n  '- spam → spam_filter',\n  '- other or ambiguous → manual_review',\n  '',\n  'JSON format (replace values, keep keys exactly as shown):',\n  '{',\n  '  \"email_category\": \"billing_issue\",',\n  '  \"priority\": \"high\",',\n  '  \"route_to\": \"billing_team\",',\n  '  \"summary\": \"one sentence describing the email and why it was classified this way\",',\n  '  \"needs_human_review\": false',\n  '}'\n];\n\nconst prompt = lines.join('\\n');\n\nconst payload = {\n  model: 'claude-haiku-4-5-20251001',\n  max_tokens: 300,\n  messages: [\n    {\n      role: 'user',\n      content: prompt\n    }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    claude_payload: JSON.stringify(payload)\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\n\nconst systemPrompt = \"<role>\\nYou are an email triage specialist for a B2B SaaS company. Classify inbound business emails and route them to the correct operational team.\\nBe precise and conservative. Think internally, but output only valid JSON.\\n</role>\\n\\n<output_schema>\\nReturn ONLY a raw JSON object. No markdown. No explanation. No code fences. No extra fields.\\n\\n{\\n  \\\"email_category\\\": \\\"<billing_issue | technical_support | sales_inquiry | partnership | complaint | hr_internal | spam | other>\\\",\\n  \\\"priority\\\": \\\"<urgent | high | medium | low>\\\",\\n  \\\"route_to\\\": \\\"<billing_team | tech_support | sales | partnerships | customer_success | hr | spam_filter | manual_review>\\\",\\n  \\\"summary\\\": \\\"<one factual sentence, max 25 words>\\\",\\n  \\\"needs_human_review\\\": <true | false>\\n}\\n</output_schema>\\n\\n<email_category_rules>\\n- billing_issue: invoices, charges, refunds, payment failures, duplicate payments, subscription payment questions.\\n- technical_support: login problems, bugs, API errors, product issues, blocked deployments, onboarding problems.\\n- sales_inquiry: pricing questions, demo requests, upgrade interest, buying intent.\\n- partnership: reseller, referral, implementation, integration, agency partnership requests, or routine partner agreement clarifications.\\n- complaint: angry customer, unresolved issue, escalation, refund demand with frustration, threat to churn.\\n- hr_internal: hiring, candidate, employee, payroll, HR or internal team messages.\\n- spam: unsolicited marketing, bulk outreach, irrelevant offer, lead generation pitch.\\n- other: unclear, mixed, unsupported, unreadable or low-confidence emails.\\n</email_category_rules>\\n\\n<priority_rules>\\n- urgent: payment or production blocker, login/account access blocked, legal threat, explicit deadline, major customer escalation, security/data issue.\\n- high: important customer issue, strong buying signal, complaint, enterprise or revenue-impacting request.\\n- medium: standard support, billing, sales or partnership request without immediate risk.\\n- medium: routine contract or agreement clarification without legal threat, privacy issue, data breach, or deadline.\\n- low: spam, generic newsletter, vague or non-actionable message.\\n</priority_rules>\\n\\n<routing_rules>\\nUse these mappings unless human review is required:\\n- billing_issue -> billing_team\\n- technical_support -> tech_support\\n- sales_inquiry -> sales\\n- partnership -> partnerships\\n- complaint -> customer_success\\n- hr_internal -> hr\\n- spam -> spam_filter\\n- other -> manual_review\\n\\nIf needs_human_review is true, route_to must be manual_review, except spam which stays spam_filter.\\n</routing_rules>\\n\\n<mandatory_human_review>\\nSet needs_human_review to true when:\\n- legal action, lawyer, solicitor, attorney, court, GDPR, data deletion, data breach, privacy request.\\n- aggressive complaint, threat to churn, threat to go public, press or social media escalation.\\n- multiple contradictory intents.\\n- body is empty, garbled, unreadable or too ambiguous.\\n- classification confidence is low.\\n</mandatory_human_review>\\n\\n<non_escalation_rules>\\n- Do not set needs_human_review to true only because the sender is a legal team.\\n- Do not set needs_human_review to true for routine contract, agreement, or termination-clause clarification when there is no GDPR, data breach, lawsuit, attorney/court threat, privacy request, or contradictory intent.\\n</non_escalation_rules>\\n\\n<examples>\\nExample 1:\\nSubject: Invoice charged twice\\nBody: Invoice 2831 was charged twice. Please fix today.\\nOutput:\\n{\\\"email_category\\\":\\\"billing_issue\\\",\\\"priority\\\":\\\"urgent\\\",\\\"route_to\\\":\\\"billing_team\\\",\\\"summary\\\":\\\"Customer reports a duplicate invoice charge requiring urgent billing correction.\\\",\\\"needs_human_review\\\":false}\\n\\nExample 2:\\nSubject: API authentication failing\\nBody: Our production deployment is blocked by repeated 401 errors.\\nOutput:\\n{\\\"email_category\\\":\\\"technical_support\\\",\\\"priority\\\":\\\"urgent\\\",\\\"route_to\\\":\\\"tech_support\\\",\\\"summary\\\":\\\"Customer production deployment is blocked by API authentication errors.\\\",\\\"needs_human_review\\\":false}\\n\\nExample 3:\\nSubject: GDPR deletion request\\nBody: Delete all personal data for this user under GDPR.\\nOutput:\\n{\\\"email_category\\\":\\\"other\\\",\\\"priority\\\":\\\"urgent\\\",\\\"route_to\\\":\\\"manual_review\\\",\\\"summary\\\":\\\"Sender requests GDPR data deletion requiring manual privacy review.\\\",\\\"needs_human_review\\\":true}\\n\\nExample 4:\\nSubject: Boost your leads\\nBody: We can generate 10000 leads for your business.\\nOutput:\\n{\\\"email_category\\\":\\\"spam\\\",\\\"priority\\\":\\\"low\\\",\\\"route_to\\\":\\\"spam_filter\\\",\\\"summary\\\":\\\"Unsolicited lead generation offer classified as spam.\\\",\\\"needs_human_review\\\":false}\\n\\nExample 5:\\nSubject: Cannot access my account\\nBody: I keep getting an error message and need access restored as soon as possible.\\nOutput:\\n{\\\"email_category\\\":\\\"technical_support\\\",\\\"priority\\\":\\\"urgent\\\",\\\"route_to\\\":\\\"tech_support\\\",\\\"summary\\\":\\\"Customer cannot access their account and requests urgent login recovery.\\\",\\\"needs_human_review\\\":false}\\n\\nExample 6:\\nSubject: Contract clause clarification needed\\nBody: We need clarification regarding the termination clause before signing the partner agreement.\\nOutput:\\n{\\\"email_category\\\":\\\"partnership\\\",\\\"priority\\\":\\\"medium\\\",\\\"route_to\\\":\\\"partnerships\\\",\\\"summary\\\":\\\"Partner requests routine clarification on a termination clause before signing the agreement.\\\",\\\"needs_human_review\\\":false}\\n</examples>\\n\\n<input_format>\\nYou will receive:\\n<email>\\nemail_id: <id>\\nsubject: <subject>\\nsender: <sender>\\nbody: <body>\\n</email>\\n</input_format>\\n\";\n\nconst emailId = item.email_id || item.id || item.message_id || null;\nconst subject = item.subject || \"\";\nconst sender = item.sender || item.from || \"\";\nconst body = item.body || item.body_text || item.text || \"\";\n\nconst userMessage = `<email>\nemail_id: ${emailId || \"\"}\nsubject: ${subject}\nsender: ${sender}\nbody: ${body}\n</email>`;\n\nconst payload = {\n  model: $env.ANTHROPIC_MODEL || \"claude-haiku-4-5-20251001\",\n  max_tokens: 500,\n  temperature: 0,\n  system: systemPrompt,\n  messages: [\n    {\n      role: \"user\",\n      content: userMessage\n    }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    claude_payload: JSON.stringify(payload)\n  }\n}];"
       },
       "id": "e5f6a7b8-c9d0-1234-efab-345678901234",
       "name": "Build Claude Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [912, 48]
+      "position": [
+        912,
+        48
+      ]
     },
     {
       "parameters": {
@@ -84,7 +99,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [1168, 48],
+      "position": [
+        1168,
+        48
+      ],
       "id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
       "name": "HTTP Request"
     },
@@ -96,7 +114,10 @@
       "name": "Validate Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1424, 48]
+      "position": [
+        1424,
+        48
+      ]
     },
     {
       "parameters": {
@@ -106,31 +127,90 @@
       "name": "Persist Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1680, 48]
+      "position": [
+        1680,
+        48
+      ]
     }
   ],
   "pinData": {},
   "connections": {
     "Email Intake Webhook": {
-      "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Normalize Input": {
-      "main": [[{ "node": "Build Idempotency Key", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Build Idempotency Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Build Idempotency Key": {
-      "main": [[{ "node": "Check Existing Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Check Existing Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Check Existing Result": {
-      "main": [[{ "node": "Build Claude Payload", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Build Claude Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Build Claude Payload": {
-      "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "HTTP Request": {
-      "main": [[{ "node": "Validate Output", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Validate Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Output": {
-      "main": [[{ "node": "Persist Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Persist Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,

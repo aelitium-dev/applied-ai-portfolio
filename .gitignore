@@ -17,4 +17,5 @@ secrets.*
 # Duplicados e temporários
 *_OLD.*
 *_backup.*
+*_pre-prompt-port_*.json
 *.tmp
