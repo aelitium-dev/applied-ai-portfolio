@@ -95,6 +95,12 @@ Run 3 demonstrates human oversight by design: the model identified legal risk an
 
 ---
 
+## Demo
+
+[demo/email-triage-agent-walkthrough.mp4](demo/email-triage-agent-walkthrough.mp4) — ~44s walkthrough showing the full pipeline: inbound email, Claude classification, validated JSON output, human oversight escalation, and duplicate replay behaviour.
+
+---
+
 ## Proof / Screenshots
 
 The n8n workflow was tested via the production webhook path, not manual node execution.
@@ -132,49 +138,4 @@ Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling
 
 **Structured LLM outputs** — Model constrained to a fixed JSON schema with enum fields. Output validated programmatically before routing.
 
-**Human oversight by design** — Escalation logic combines model signal (`needs_human_review`) with code enforcement (routing override). Neither layer alone is sufficient; together they are reliable.
-
-**Failure handling** — Every invalid output is caught, explained, and redirected. `validation_status` and `validation_notes` make every edge case observable.
-
-**Idempotency** — Duplicate emails detected by content hash, cached results returned without re-processing.
-
-**Production-aware design** — API key read from the n8n container environment (not stored in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently.
-
----
-
-## How to run
-
-1. Start n8n: `docker start n8n` → `localhost:5678`
-2. Import `workflow/email-triage-agent.n8n.json`
-3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
-4. Publish the workflow
-5. Send a POST request to `http://localhost:5678/webhook/email-triage-agent`
-
-Example payload:
-
-```json
-{
-  "from": "angry@client.fr",
-  "subject": "Completely unacceptable service",
-  "body_text": "This is absolutely ridiculous. Your team promised a resolution 3 weeks ago and nothing has been done. I am considering legal action if this is not resolved by end of week. I want to speak to a manager immediately."
-}
-```
-
-Expected response: `email_category: complaint`, `needs_human_review: true`, `route_to: manual_review`, `destination_status: queued_for_manual_review`.
-
-### Claude CLI eval (standalone)
-
-Run all 12 labelled emails through the prompt and compare against expected outputs:
-
-```bash
-cd 02-email-triage-agent
-python3 workflow/run_triage.py
-```
-
-Requires `claude` CLI authenticated (`claude auth login`). Prints per-email results and accuracy per dimension (category, priority, route, review flag). Saves full output to `data/triage_eval_results.json`.
-
----
-
-## File
-
-`workflow/email-triage-agent.n8n.json` — import directly into n8n.
+**Human oversight by design** — Escalation logic combines model signal (`needs_human_review`) with code enforcement (routing override). Neither layer alone is sufficient; together th
