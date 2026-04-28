@@ -1,0 +1,6 @@
+{
+  "email_id": "email_demo_billing_20260428_001",
+  "from": "finance@client.com",
+  "subject": "Invoice charged twice",
+  "body": "Invoice 2831 was charged twice. Please fix today."
+}

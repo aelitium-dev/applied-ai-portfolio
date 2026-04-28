@@ -1,0 +1,6 @@
+{
+  "email_id": "email_demo_support_20260428_001",
+  "from": "ops@client.com",
+  "subject": "API authentication failing",
+  "body": "Our production deployment is blocked by repeated 401 errors."
+}
