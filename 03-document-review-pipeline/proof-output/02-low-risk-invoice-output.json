@@ -1,0 +1,46 @@
+﻿{
+    "document_id":  "doc-proof-clean-002",
+    "source":  "webhook",
+    "submitted_by":  "finance@example.com",
+    "received_at":  "2026-04-28T15:33:19.673Z",
+    "idempotency_key":  "doc_7b994d0",
+    "idempotency_hit":  false,
+    "storage_lookup":  "miss",
+    "request_status":  "processed",
+    "document_type":  "invoice",
+    "risk_level":  "low",
+    "risk_score":  1,
+    "review_required":  false,
+    "key_fields":  {
+                       "parties":  "Design Studio Lda to Acme SAS",
+                       "amount":  2400,
+                       "currency":  "EUR",
+                       "start_date":  null,
+                       "end_date":  null,
+                       "payment_terms":  "14 days",
+                       "governing_law":  null,
+                       "auto_renewal":  null
+                   },
+    "risk_flags":  [
+
+                   ],
+    "risk_flag_count":  0,
+    "summary":  "Standard invoice for landing page design services with clear 14-day payment terms, low amount, and no binding contractual risks.",
+    "validation_status":  "ok",
+    "validation_notes":  [
+
+                         ],
+    "review_queue":  null,
+    "destination_status":  "cleared_for_processing",
+    "anthropic_model":  "claude-haiku-4-5-20251001",
+    "anthropic_id":  "msg_01Su42TgeW9diYrLgpxUkdQZ",
+    "raw_model_output":  "```json\n{\n  \"document_type\": \"invoice\",\n  \"risk_level\": \"low\",\n  \"review_required\": false,\n  \"key_fields\": {\n    \"parties\": \"Design Studio Lda to Acme SAS\",\n    \"amount\": 2400,\n    \"currency\": \"EUR\",\n    \"start_date\": null,\n    \"end_date\": null,\n    \"payment_terms\": \"14 days\",\n    \"governing_law\": null,\n    \"auto_renewal\": null\n  },\n  \"risk_flags\": [],\n  \"summary\": \"Standard invoice for landing page design services with clear 14-day payment terms, low amount, and no binding contractual risks.\"\n}\n```",
+    "execution_timestamp":  "2026-04-28T15:33:23.310Z",
+    "duplicate_handling":  "processed_and_persisted",
+    "persistence_backend":  "n8n_workflow_static_data",
+    "log_entry":  {
+                      "event":  "document_review_completed",
+                      "status":  "stored",
+                      "timestamp":  "2026-04-28T15:33:23.333Z"
+                  }
+}

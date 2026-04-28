@@ -1,0 +1,6 @@
+{
+  "document_id": "doc-proof-001",
+  "source": "webhook",
+  "submitted_by": "operations@example.com",
+  "content": "SERVICE AGREEMENT between TechCorp SAS (Client) and Vendor Inc (Provider). Duration: 24 months starting 01/06/2026 and ending 01/06/2028, with auto-renewal unless cancelled 30 days before expiry. Total value: 145000 EUR. Payment terms: net 120 days. Liability cap: not specified. Governing law: Delaware, USA. Signatures: Client signed. Provider signature: MISSING."
+}

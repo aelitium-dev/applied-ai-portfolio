@@ -136,6 +136,41 @@ Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high),
 
 ---
 
+## Demo
+
+[demo/document-review-pipeline-walkthrough.mp4](demo/document-review-pipeline-walkthrough.mp4) — ~62s walkthrough showing the full pipeline: document ingestion, Claude field extraction, risk scoring (0–6), two-condition review trigger, idempotency replay, and the risk scoring architecture.
+
+---
+
+## Proof / Screenshots
+
+The n8n workflow was tested via the production webhook path, not manual node execution. Each run used a fresh `document_id` to ensure `idempotency_hit: false` for primary proof runs.
+
+| Proof | Screenshot |
+|-------|------------|
+| High-risk contract: `risk_score: 6`, `destination_status: queued_for_review` | [01-high-risk-contract-queued-review.png](screenshots/01-high-risk-contract-queued-review.png) |
+| Low-risk invoice: `risk_score: 1`, `destination_status: cleared_for_processing` | [02-low-risk-invoice-cleared.png](screenshots/02-low-risk-invoice-cleared.png) |
+| Medium-risk NDA: flag-count trigger (`risk_flags: 3`), `review_required: true` despite `risk_level: medium` | [03-medium-risk-nda-flag-trigger.png](screenshots/03-medium-risk-nda-flag-trigger.png) |
+| Duplicate replay: `idempotency_hit: true`, `request_status: duplicate_replayed` | [04-duplicate-replay.png](screenshots/04-duplicate-replay.png) |
+| Workflow overview: full node sequence and execution history | [05-workflow-overview.png](screenshots/05-workflow-overview.png) |
+| Three successful production-webhook executions in n8n | [06-executions-3x.png](screenshots/06-executions-3x.png) |
+
+Raw proof outputs:
+
+- [01-high-risk-contract-output.json](proof-output/01-high-risk-contract-output.json)
+- [02-low-risk-invoice-output.json](proof-output/02-low-risk-invoice-output.json)
+- [03-medium-risk-nda-output.json](proof-output/03-medium-risk-nda-output.json)
+- [04-duplicate-replay-output.json](proof-output/04-duplicate-replay-output.json)
+
+Duplicate handling proof:
+
+```text
+Run 1: idempotency_hit=false, request_status=processed, destination_status=queued_for_review
+Run 2: idempotency_hit=true,  request_status=duplicate_replayed, cached result returned
+```
+
+---
+
 ## Stack
 
 | Component | Tool |
@@ -167,7 +202,7 @@ Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high),
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
 2. Import `workflow/document-review-pipeline.n8n.json`
-3. Set Anthropic API key in the HTTP Request node headers
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/document-review-pipeline`
 

@@ -1,0 +1,47 @@
+﻿{
+    "document_id":  "doc-proof-clean-003",
+    "source":  "webhook",
+    "submitted_by":  "legal-ops@example.com",
+    "received_at":  "2026-04-28T15:33:25.682Z",
+    "idempotency_key":  "doc_7b994d1",
+    "idempotency_hit":  false,
+    "storage_lookup":  "miss",
+    "request_status":  "processed",
+    "document_type":  "nda",
+    "risk_level":  "medium",
+    "risk_score":  4,
+    "review_required":  true,
+    "key_fields":  {
+                       "parties":  "DataFlow Inc and ConsultCo",
+                       "amount":  null,
+                       "currency":  null,
+                       "start_date":  null,
+                       "end_date":  null,
+                       "payment_terms":  null,
+                       "governing_law":  "France",
+                       "auto_renewal":  true
+                   },
+    "risk_flags":  [
+                       "Auto-renewal clause present with no specified opt-out deadline",
+                       "Confidential information definition lacks carve-out for publicly available information"
+                   ],
+    "risk_flag_count":  2,
+    "summary":  "Mutual NDA between DataFlow Inc and ConsultCo with medium risk due to auto-renewal without clear opt-out deadline and overly broad confidential information definition.",
+    "validation_status":  "ok",
+    "validation_notes":  [
+
+                         ],
+    "review_queue":  "document_review_queue",
+    "destination_status":  "queued_for_review",
+    "anthropic_model":  "claude-haiku-4-5-20251001",
+    "anthropic_id":  "msg_01546naBtbWnc6F94E1KoLNN",
+    "raw_model_output":  "```json\n{\n  \"document_type\": \"nda\",\n  \"risk_level\": \"medium\",\n  \"review_required\": true,\n  \"key_fields\": {\n    \"parties\": \"DataFlow Inc and ConsultCo\",\n    \"amount\": null,\n    \"currency\": null,\n    \"start_date\": null,\n    \"end_date\": null,\n    \"payment_terms\": null,\n    \"governing_law\": \"France\",\n    \"auto_renewal\": true\n  },\n  \"risk_flags\": [\n    \"Auto-renewal clause present with no specified opt-out deadline\",\n    \"Confidential information definition lacks carve-out for publicly available information\"\n  ],\n  \"summary\": \"Mutual NDA between DataFlow Inc and ConsultCo with medium risk due to auto-renewal without clear opt-out deadline and overly broad confidential information definition.\"\n}\n```",
+    "execution_timestamp":  "2026-04-28T15:33:27.805Z",
+    "duplicate_handling":  "processed_and_persisted",
+    "persistence_backend":  "n8n_workflow_static_data",
+    "log_entry":  {
+                      "event":  "document_review_completed",
+                      "status":  "stored",
+                      "timestamp":  "2026-04-28T15:33:27.818Z"
+                  }
+}

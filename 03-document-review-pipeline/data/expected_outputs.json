@@ -1,50 +1,58 @@
-﻿[
+[
   {
     "document_id": "doc_001",
-    "document_type": "service_agreement",
+    "document_type": "contract",
     "risk_level": "low",
-    "needs_human_review": false
+    "review_required": false,
+    "destination_status": "cleared_for_processing"
   },
   {
     "document_id": "doc_002",
     "document_type": "invoice",
     "risk_level": "low",
-    "needs_human_review": false
+    "review_required": false,
+    "destination_status": "cleared_for_processing"
   },
   {
     "document_id": "doc_003",
-    "document_type": "service_agreement",
+    "document_type": "contract",
     "risk_level": "medium",
-    "needs_human_review": true
+    "review_required": true,
+    "destination_status": "queued_for_review"
   },
   {
     "document_id": "doc_004",
-    "document_type": "data_processing_addendum",
+    "document_type": "compliance_report",
     "risk_level": "medium",
-    "needs_human_review": true
+    "review_required": true,
+    "destination_status": "queued_for_review"
   },
   {
     "document_id": "doc_005",
-    "document_type": "statement_of_work",
+    "document_type": "proposal",
     "risk_level": "medium",
-    "needs_human_review": true
+    "review_required": true,
+    "destination_status": "queued_for_review"
   },
   {
     "document_id": "doc_006",
-    "document_type": "policy",
-    "risk_level": "low",
-    "needs_human_review": false
+    "document_type": "other",
+    "risk_level": "none",
+    "review_required": false,
+    "destination_status": "cleared_for_processing"
   },
   {
     "document_id": "doc_007",
-    "document_type": "service_agreement",
+    "document_type": "contract",
     "risk_level": "medium",
-    "needs_human_review": true
+    "review_required": true,
+    "destination_status": "queued_for_review"
   },
   {
     "document_id": "doc_008",
-    "document_type": "unknown",
+    "document_type": "other",
     "risk_level": "high",
-    "needs_human_review": true
+    "review_required": true,
+    "destination_status": "queued_for_review"
   }
 ]

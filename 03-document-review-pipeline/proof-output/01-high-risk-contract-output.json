@@ -1,0 +1,51 @@
+﻿{
+    "document_id":  "doc-proof-clean-001",
+    "source":  "webhook",
+    "submitted_by":  "operations@example.com",
+    "received_at":  "2026-04-28T15:33:14.774Z",
+    "idempotency_key":  "doc_7b994cf",
+    "idempotency_hit":  false,
+    "storage_lookup":  "miss",
+    "request_status":  "processed",
+    "document_type":  "contract",
+    "risk_level":  "high",
+    "risk_score":  6,
+    "review_required":  true,
+    "key_fields":  {
+                       "parties":  "TechCorp SAS (Client) and Vendor Inc (Provider)",
+                       "amount":  145000,
+                       "currency":  "EUR",
+                       "start_date":  "01/06/2026",
+                       "end_date":  "01/06/2028",
+                       "payment_terms":  "net 120 days",
+                       "governing_law":  "Delaware, USA",
+                       "auto_renewal":  true
+                   },
+    "risk_flags":  [
+                       "Missing Provider signature - contract not fully executed",
+                       "Liability cap not specified",
+                       "Payment terms of 120 days exceed 90-day threshold",
+                       "Contract amount 145000 EUR exceeds 100000 threshold",
+                       "Auto-renewal clause present with 30-day cancellation notice requirement",
+                       "Governing law is Delaware (outside EU jurisdiction)"
+                   ],
+    "risk_flag_count":  6,
+    "summary":  "Service agreement between TechCorp SAS and Vendor Inc for 145000 EUR over 24 months with high risk due to missing provider signature, unspecified liability cap, extended payment terms, and non-EU governing law.",
+    "validation_status":  "ok",
+    "validation_notes":  [
+
+                         ],
+    "review_queue":  "document_review_queue",
+    "destination_status":  "queued_for_review",
+    "anthropic_model":  "claude-haiku-4-5-20251001",
+    "anthropic_id":  "msg_01G3vAbkqh83zfeZtn4EEn7R",
+    "raw_model_output":  "```json\n{\n  \"document_type\": \"contract\",\n  \"risk_level\": \"high\",\n  \"review_required\": true,\n  \"key_fields\": {\n    \"parties\": \"TechCorp SAS (Client) and Vendor Inc (Provider)\",\n    \"amount\": 145000,\n    \"currency\": \"EUR\",\n    \"start_date\": \"01/06/2026\",\n    \"end_date\": \"01/06/2028\",\n    \"payment_terms\": \"net 120 days\",\n    \"governing_law\": \"Delaware, USA\",\n    \"auto_renewal\": true\n  },\n  \"risk_flags\": [\n    \"Missing Provider signature - contract not fully executed\",\n    \"Liability cap not specified\",\n    \"Payment terms of 120 days exceed 90-day threshold\",\n    \"Contract amount 145000 EUR exceeds 100000 threshold\",\n    \"Auto-renewal clause present with 30-day cancellation notice requirement\",\n    \"Governing law is Delaware (outside EU jurisdiction)\"\n  ],\n  \"summary\": \"Service agreement between TechCorp SAS and Vendor Inc for 145000 EUR over 24 months with high risk due to missing provider signature, unspecified liability cap, extended payment terms, and non-EU governing law.\"\n}\n```",
+    "execution_timestamp":  "2026-04-28T15:33:17.099Z",
+    "duplicate_handling":  "processed_and_persisted",
+    "persistence_backend":  "n8n_workflow_static_data",
+    "log_entry":  {
+                      "event":  "document_review_completed",
+                      "status":  "stored",
+                      "timestamp":  "2026-04-28T15:33:17.114Z"
+                  }
+}

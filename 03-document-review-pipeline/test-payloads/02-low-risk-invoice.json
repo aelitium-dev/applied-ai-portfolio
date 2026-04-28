@@ -1,0 +1,6 @@
+{
+  "document_id": "doc-proof-002",
+  "source": "webhook",
+  "submitted_by": "finance@example.com",
+  "content": "Invoice from Design Studio Lda to Acme SAS. Invoice date: 23/04/2026. Due date: 07/05/2026. Amount: 2400 EUR. Payment terms: 14 days. Services delivered: landing page design package. No renewal, penalty, or jurisdiction clauses included."
+}

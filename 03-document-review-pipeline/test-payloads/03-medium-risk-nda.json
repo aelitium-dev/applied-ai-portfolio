@@ -1,0 +1,6 @@
+{
+  "document_id": "doc-proof-003",
+  "source": "webhook",
+  "submitted_by": "legal-ops@example.com",
+  "content": "Mutual NDA between DataFlow Inc and ConsultCo. Governing law: France. Confidentiality period: 3 years. The agreement renews automatically unless either party gives notice, but no opt-out deadline is specified. The definition of confidential information has no carve-out for publicly available information."
+}

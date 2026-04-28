@@ -12,7 +12,10 @@
       "name": "Document Intake Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [-128, 48],
+      "position": [
+        -128,
+        48
+      ],
       "webhookId": "document-review-pipeline"
     },
     {
@@ -23,7 +26,10 @@
       "name": "Normalize Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [144, 48]
+      "position": [
+        144,
+        48
+      ]
     },
     {
       "parameters": {
@@ -33,7 +39,10 @@
       "name": "Build Idempotency Key",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [400, 48]
+      "position": [
+        400,
+        48
+      ]
     },
     {
       "parameters": {
@@ -43,7 +52,57 @@
       "name": "Check Existing Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [656, 48]
+      "position": [
+        656,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "document-cache-hit",
+              "leftValue": "={{ $json.idempotency_hit }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e9f0a1b2-c3d4-5678-efab-901234567890",
+      "name": "Has Cached Result?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst cached = item.existing_result || {};\n\nreturn [{\n  json: {\n    ...cached,\n    document_id: item.document_id || cached.document_id || null,\n    source: item.source || cached.source || null,\n    submitted_by: item.submitted_by || cached.submitted_by || null,\n    received_at: cached.received_at || item.received_at || null,\n    idempotency_key: item.idempotency_key,\n    idempotency_hit: true,\n    storage_lookup: 'hit',\n    request_status: 'duplicate_replayed',\n    replayed_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "f0a1b2c3-d4e5-6789-fabc-012345678901",
+      "name": "Return Cached Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -112
+      ]
     },
     {
       "parameters": {
@@ -53,7 +112,10 @@
       "name": "Build Claude Payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [912, 48]
+      "position": [
+        1168,
+        128
+      ]
     },
     {
       "parameters": {
@@ -84,53 +146,147 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [1168, 48],
+      "position": [
+        1424,
+        128
+      ],
       "id": "b6c7d8e9-f0a1-2345-bcde-f67890123456",
       "name": "HTTP Request"
     },
     {
       "parameters": {
-        "jsCode": "const original = $input.first().json;\n\nlet raw = String(original.content?.[0]?.text || '').trim();\n\nraw = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/i, '')\n  .trim();\n\nconst allowedDocumentTypes = [\n  'invoice', 'contract', 'nda', 'proposal',\n  'purchase_order', 'compliance_report', 'other'\n];\n\nconst allowedRiskLevels = ['high', 'medium', 'low', 'none'];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push('Invalid JSON returned by Claude');\n  parsed = {\n    document_type: 'other',\n    risk_level: 'high',\n    review_required: true,\n    key_fields: {},\n    risk_flags: ['Model output invalid — manual review required'],\n    summary: 'Document could not be parsed; escalated to manual review.'\n  };\n}\n\n// Validate enums\nif (!allowedDocumentTypes.includes(parsed.document_type)) {\n  validationNotes.push('Invalid document_type: ' + parsed.document_type);\n  parsed.document_type = 'other';\n}\n\nif (!allowedRiskLevels.includes(parsed.risk_level)) {\n  validationNotes.push('Invalid risk_level: ' + parsed.risk_level);\n  parsed.risk_level = 'high';\n}\n\n// Validate key_fields exists\nif (!parsed.key_fields || typeof parsed.key_fields !== 'object') {\n  validationNotes.push('Missing or invalid key_fields');\n  parsed.key_fields = {};\n}\n\n// Validate risk_flags is array\nif (!Array.isArray(parsed.risk_flags)) {\n  validationNotes.push('Invalid risk_flags — expected array');\n  parsed.risk_flags = [];\n}\n\nif (!parsed.summary || !String(parsed.summary).trim()) {\n  validationNotes.push('Missing summary');\n  parsed.summary = 'Document processed.';\n}\n\n// Business rules: enforce review_required\nif (parsed.risk_level === 'high') {\n  parsed.review_required = true;\n}\n\nif (parsed.risk_flags.length >= 2) {\n  parsed.review_required = true;\n}\n\n// Risk score (numeric, for reporting)\nconst riskScoreMap = { high: 3, medium: 2, low: 1, none: 0 };\nconst baseScore = riskScoreMap[parsed.risk_level] || 0;\nconst flagBonus = Math.min(parsed.risk_flags.length, 3);\nconst riskScore = Math.min(baseScore + flagBonus, 6);\n\nreturn [\n  {\n    json: {\n      document_type: parsed.document_type,\n      risk_level: parsed.risk_level,\n      risk_score: riskScore,\n      review_required: Boolean(parsed.review_required),\n      key_fields: parsed.key_fields,\n      risk_flags: parsed.risk_flags,\n      risk_flag_count: parsed.risk_flags.length,\n      summary: parsed.summary,\n      validation_status: validationNotes.length ? 'fallback_applied' : 'ok',\n      validation_notes: validationNotes,\n      review_queue: Boolean(parsed.review_required) ? 'document_review_queue' : null,\n      destination_status: Boolean(parsed.review_required)\n        ? 'queued_for_review'\n        : 'cleared_for_processing',\n      anthropic_model: original.model,\n      anthropic_id: original.id,\n      raw_model_output: original.content?.[0]?.text || null,\n      execution_timestamp: new Date().toISOString()\n    }\n  }\n];"
+        "jsCode": "const response = $input.first().json;\n\nlet context = null;\ntry {\n  context = $('Check Existing Result').first().json;\n} catch (error) {}\n\nif (!context) {\n  try {\n    const items = $items('Check Existing Result', 0, 0);\n    if (Array.isArray(items) && items.length) {\n      context = items[0].json;\n    }\n  } catch (error) {}\n}\n\nif (!context || !context.idempotency_key) {\n  context = response;\n}\n\nlet raw = String(response.content?.[0]?.text || '').trim();\n\nraw = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/i, '')\n  .trim();\n\nconst allowedDocumentTypes = [\n  'invoice', 'contract', 'nda', 'proposal',\n  'purchase_order', 'compliance_report', 'other'\n];\n\nconst allowedRiskLevels = ['high', 'medium', 'low', 'none'];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push('Invalid JSON returned by Claude');\n  parsed = {\n    document_type: 'other',\n    risk_level: 'high',\n    review_required: true,\n    key_fields: {},\n    risk_flags: ['Model output invalid - manual review required'],\n    summary: 'Document could not be parsed; escalated to manual review.'\n  };\n}\n\nif (!allowedDocumentTypes.includes(parsed.document_type)) {\n  validationNotes.push('Invalid document_type: ' + parsed.document_type);\n  parsed.document_type = 'other';\n}\n\nif (!allowedRiskLevels.includes(parsed.risk_level)) {\n  validationNotes.push('Invalid risk_level: ' + parsed.risk_level);\n  parsed.risk_level = 'high';\n}\n\nif (!parsed.key_fields || typeof parsed.key_fields !== 'object') {\n  validationNotes.push('Missing or invalid key_fields');\n  parsed.key_fields = {};\n}\n\nif (!Array.isArray(parsed.risk_flags)) {\n  validationNotes.push('Invalid risk_flags - expected array');\n  parsed.risk_flags = [];\n}\n\nif (!parsed.summary || !String(parsed.summary).trim()) {\n  validationNotes.push('Missing summary');\n  parsed.summary = 'Document processed.';\n}\n\nif (parsed.risk_level === 'high') {\n  parsed.review_required = true;\n}\n\nif (parsed.risk_flags.length >= 2) {\n  parsed.review_required = true;\n}\n\nconst riskScoreMap = { high: 3, medium: 2, low: 1, none: 0 };\nconst baseScore = riskScoreMap[parsed.risk_level] || 0;\nconst flagBonus = Math.min(parsed.risk_flags.length, 3);\nconst riskScore = Math.min(baseScore + flagBonus, 6);\n\nreturn [\n  {\n    json: {\n      document_id: context.document_id || null,\n      source: context.source || null,\n      submitted_by: context.submitted_by || null,\n      received_at: context.received_at || null,\n      idempotency_key: context.idempotency_key || null,\n      idempotency_hit: false,\n      storage_lookup: context.storage_lookup || 'miss',\n      request_status: 'processed',\n      document_type: parsed.document_type,\n      risk_level: parsed.risk_level,\n      risk_score: riskScore,\n      review_required: Boolean(parsed.review_required),\n      key_fields: parsed.key_fields,\n      risk_flags: parsed.risk_flags,\n      risk_flag_count: parsed.risk_flags.length,\n      summary: parsed.summary,\n      validation_status: validationNotes.length ? 'fallback_applied' : 'ok',\n      validation_notes: validationNotes,\n      review_queue: Boolean(parsed.review_required) ? 'document_review_queue' : null,\n      destination_status: Boolean(parsed.review_required)\n        ? 'queued_for_review'\n        : 'cleared_for_processing',\n      anthropic_model: response.model || null,\n      anthropic_id: response.id || null,\n      raw_model_output: response.content?.[0]?.text || null,\n      execution_timestamp: new Date().toISOString()\n    }\n  }\n];"
       },
       "id": "c7d8e9f0-a1b2-3456-cdef-789012345678",
       "name": "Validate and Score",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1424, 48]
+      "position": [
+        1680,
+        128
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst store = $getWorkflowStaticData('global');\nstore.documentReviewResults = store.documentReviewResults || {};\nstore.documentReviewLogs = store.documentReviewLogs || [];\n\nconst persistedResult = item.idempotency_hit\n  ? (store.documentReviewResults[item.idempotency_key] || item)\n  : item;\n\nif (!store.documentReviewResults[item.idempotency_key]) {\n  store.documentReviewResults[item.idempotency_key] = persistedResult;\n}\n\nstore.documentReviewLogs.push({\n  idempotency_key: item.idempotency_key,\n  document_id: item.document_id,\n  document_type: persistedResult.document_type,\n  risk_level: persistedResult.risk_level,\n  risk_score: persistedResult.risk_score,\n  review_required: persistedResult.review_required,\n  execution_timestamp: new Date().toISOString()\n});\n\nif (store.documentReviewLogs.length > 500) {\n  store.documentReviewLogs = store.documentReviewLogs.slice(-500);\n}\n\nreturn [{\n  json: {\n    ...persistedResult,\n    idempotency_key: item.idempotency_key,\n    idempotency_hit: item.idempotency_hit,\n    duplicate_handling: item.idempotency_hit ? 'returned_cached_result' : 'processed_and_persisted',\n    persistence_backend: 'n8n_workflow_static_data',\n    log_entry: {\n      event: 'document_review_completed',\n      status: item.idempotency_hit ? 'duplicate_replayed' : 'stored',\n      timestamp: new Date().toISOString()\n    }\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst store = $getWorkflowStaticData('global');\nstore.documentReviewResults = store.documentReviewResults || {};\nstore.documentReviewLogs = store.documentReviewLogs || [];\n\nconst persistedResult = item.idempotency_hit && item.request_status === 'duplicate_replayed'\n  ? (store.documentReviewResults[item.idempotency_key] || item)\n  : item;\n\nif (!store.documentReviewResults[item.idempotency_key]) {\n  store.documentReviewResults[item.idempotency_key] = persistedResult;\n}\n\nstore.documentReviewLogs.push({\n  idempotency_key: item.idempotency_key,\n  document_id: item.document_id,\n  request_status: item.request_status,\n  document_type: persistedResult.document_type,\n  risk_level: persistedResult.risk_level,\n  risk_score: persistedResult.risk_score,\n  review_required: persistedResult.review_required,\n  execution_timestamp: new Date().toISOString()\n});\n\nif (store.documentReviewLogs.length > 500) {\n  store.documentReviewLogs = store.documentReviewLogs.slice(-500);\n}\n\nreturn [{\n  json: {\n    ...persistedResult,\n    idempotency_key: item.idempotency_key,\n    idempotency_hit: Boolean(item.idempotency_hit),\n    storage_lookup: item.storage_lookup || persistedResult.storage_lookup || null,\n    request_status: item.request_status || persistedResult.request_status || null,\n    duplicate_handling: item.idempotency_hit ? 'returned_cached_result' : 'processed_and_persisted',\n    persistence_backend: 'n8n_workflow_static_data',\n    log_entry: {\n      event: 'document_review_completed',\n      status: item.idempotency_hit ? 'duplicate_replayed' : 'stored',\n      timestamp: new Date().toISOString()\n    }\n  }\n}];"
       },
       "id": "d8e9f0a1-b2c3-4567-defa-890123456789",
       "name": "Persist Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1680, 48]
+      "position": [
+        1936,
+        48
+      ]
     }
   ],
   "pinData": {},
   "connections": {
     "Document Intake Webhook": {
-      "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Normalize Input": {
-      "main": [[{ "node": "Build Idempotency Key", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Build Idempotency Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Build Idempotency Key": {
-      "main": [[{ "node": "Check Existing Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Check Existing Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Check Existing Result": {
-      "main": [[{ "node": "Build Claude Payload", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Has Cached Result?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Cached Result?": {
+      "main": [
+        [
+          {
+            "node": "Return Cached Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Claude Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Cached Result": {
+      "main": [
+        [
+          {
+            "node": "Persist Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Build Claude Payload": {
-      "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "HTTP Request": {
-      "main": [[{ "node": "Validate and Score", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Validate and Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate and Score": {
-      "main": [[{ "node": "Persist Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Persist Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,

@@ -1,20 +1,49 @@
-﻿{
+{
   "name": "Document Review Pipeline",
-  "goal": "Extract structured data from business documents and flag risky cases for review",
+  "goal": "Extract structured fields from business documents, score risk, and route risky cases to human review",
   "steps": [
-    "receive_document_text",
-    "extract_with_llm",
-    "validate_schema",
-    "apply_rule_checks",
-    "assign_risk_level",
-    "set_human_review_flag",
-    "store_report",
+    "receive_document_via_webhook",
+    "normalize_input",
+    "build_idempotency_key",
+    "check_existing_result",
+    "build_claude_payload",
+    "extract_and_assess_with_llm",
+    "validate_enums_and_shape",
+    "compute_numeric_risk_score",
+    "enforce_review_trigger",
+    "persist_result",
     "log_execution"
   ],
+  "document_type_values": [
+    "invoice",
+    "contract",
+    "nda",
+    "proposal",
+    "purchase_order",
+    "compliance_report",
+    "other"
+  ],
+  "risk_level_values": [
+    "high",
+    "medium",
+    "low",
+    "none"
+  ],
   "review_conditions": [
-    "missing_required_fields",
-    "conflicting_payment_terms",
-    "ambiguous_document_type",
-    "risk_level_medium_or_high"
-  ]
+    "risk_level_high",
+    "risk_flags_count_greater_than_or_equal_2",
+    "invalid_model_output_fallback"
+  ],
+  "risk_score": {
+    "base_score": {
+      "high": 3,
+      "medium": 2,
+      "low": 1,
+      "none": 0
+    },
+    "flag_bonus": "min(risk_flags.length, 3)",
+    "maximum_score": 6
+  },
+  "persistence_backend": "n8n_workflow_static_data",
+  "secret_handling": "ANTHROPIC_API_KEY is read from the n8n container environment"
 }
