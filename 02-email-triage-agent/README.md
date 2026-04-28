@@ -95,6 +95,26 @@ Run 3 demonstrates human oversight by design: the model identified legal risk an
 
 ---
 
+## Proof / Screenshots
+
+The n8n workflow was tested via the production webhook path, not manual node execution.
+
+| Proof | Screenshot |
+|-------|------------|
+| Billing email classified as `billing_issue` and routed to `billing_team` | [01-billing-processed.png](screenshots/01-billing-processed.png) |
+| Production support email classified as `technical_support` and routed to `tech_support` | [02-technical-support-processed.png](screenshots/02-technical-support-processed.png) |
+| Escalated complaint with legal risk routed to `manual_review` | [03-complaint-manual-review.png](screenshots/03-complaint-manual-review.png) |
+| Duplicate replay returns cached result with `idempotency_hit: true` | [04-duplicate-replay.png](screenshots/04-duplicate-replay.png) |
+
+Duplicate handling proof:
+
+```text
+Run 1: storage_lookup=miss, request_status=processed, duplicate_handling=processed_and_persisted
+Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling=returned_cached_result
+```
+
+---
+
 ## Stack
 
 | Component | Tool |
@@ -102,7 +122,7 @@ Run 3 demonstrates human oversight by design: the model identified legal risk an
 | Workflow orchestration | n8n (self-hosted, Docker) |
 | LLM classification | Claude Haiku (`claude-haiku-4-5-20251001`) |
 | API protocol | Anthropic Messages API |
-| Persistence | n8n workflow static data |
+| Persistence | n8n file storage (`/home/node/.n8n/storage/email-triage-results.json`) |
 | Trigger | HTTP webhook (POST) |
 | Runtime | Windows + Docker Desktop |
 
