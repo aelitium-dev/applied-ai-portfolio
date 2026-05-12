@@ -6,15 +6,27 @@ Triages inbound emails in real time, assigns priority, routes to the correct tea
 
 ---
 
+## Problem
+
+Shared inboxes mix billing issues, production blockers, sales intent, spam, and sensitive complaints. Manual first-pass triage is slow and inconsistent.
+
+## Solution
+
+The workflow turns each email into a validated routing decision, escalates risky cases, and returns cached decisions for duplicate messages.
+
+---
+
 ## What it does
 
-An email arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to classify the email, validates the model output against strict enums, applies business routing rules, and persists the result.
+An email arrives via webhook. The pipeline normalises the input, builds a deduplication key, checks for an existing result, and only calls Claude on cache misses. The model output is validated against strict enums, business routing rules are applied in code, and the final result is persisted.
 
 Total processing time: ~1.4–1.6 seconds end-to-end.
 
 ```
 Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
-       → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
+       → Has Cached Result?
+          yes → Return Cached Result → Persist Result
+          no  → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
 ```
 
 ---
@@ -24,6 +36,10 @@ Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
 ### Same payload construction pattern as Lead Intake Router
 
 n8n expressions embedded inside raw JSON body strings are not evaluated — they are sent as literal text. The fix, validated in the Lead Intake Router, is applied here identically: a **Build Claude Payload** Code node constructs the full API payload with `JSON.stringify()`, and the HTTP Request body is `={{ $json.claude_payload }}`.
+
+### Idempotency branch before Claude
+
+The workflow checks `/home/node/.n8n/storage/email-triage-results.json` before the Anthropic request. Cache hits go through **Return Cached Result** directly into **Persist Result**, so duplicate emails return the saved decision without calling Claude again.
 
 ### Human review escalation via model + code
 
@@ -46,6 +62,24 @@ Invalid values trigger a fallback to `other / manual_review` with the reason log
 - `needs_human_review: true` → always `manual_review`
 - `email_category: spam` → always `spam_filter`
 - `email_category: complaint` (without human review) → always `customer_success`
+
+## Output schema
+
+Every processed email returns the same operational envelope:
+
+```json
+{
+  "email_id": "string",
+  "email_category": "billing_issue | technical_support | sales_inquiry | partnership | complaint | hr_internal | spam | other",
+  "priority": "urgent | high | medium | low",
+  "route_to": "billing_team | tech_support | sales | partnerships | customer_success | hr | spam_filter | manual_review",
+  "summary": "short factual summary",
+  "needs_human_review": true,
+  "validation_status": "ok | fallback_applied",
+  "request_status": "processed | duplicate_replayed",
+  "duplicate_handling": "processed_and_persisted | returned_cached_result"
+}
+```
 
 ---
 
@@ -111,6 +145,7 @@ The n8n workflow was tested via the production webhook path, not manual node exe
 | Production support email classified as `technical_support` and routed to `tech_support` | [02-technical-support-processed.png](screenshots/02-technical-support-processed.png) |
 | Escalated complaint with legal risk routed to `manual_review` | [03-complaint-manual-review.png](screenshots/03-complaint-manual-review.png) |
 | Duplicate replay returns cached result with `idempotency_hit: true` | [04-duplicate-replay.png](screenshots/04-duplicate-replay.png) |
+| Evaluation results across 12 labelled emails | [triage_eval_results.json](data/triage_eval_results.json) |
 
 Duplicate handling proof:
 
@@ -138,4 +173,49 @@ Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling
 
 **Structured LLM outputs** — Model constrained to a fixed JSON schema with enum fields. Output validated programmatically before routing.
 
-**Human oversight by design** — Escalation logic combines model signal (`needs_human_review`) with code enforcement (routing override). Neither layer alone is sufficient; together th
+**Human oversight by design** — Escalation logic combines model signal (`needs_human_review`) with code enforcement (routing override). Neither layer alone is sufficient; together they make escalation auditable and enforceable.
+
+**Idempotency** — Duplicate emails are detected by deterministic key and return cached results without a second Claude request.
+
+---
+
+## Business value
+
+Operations teams get faster first-touch routing, fewer missed urgent cases, and a clear audit trail for sensitive complaints.
+
+---
+
+## Limitations
+
+This portfolio version uses webhook payloads and simulated routing labels. Production deployment would add inbox connectors, auth, team queue integrations, monitoring, and retention policy.
+
+---
+
+## How to run
+
+1. Start n8n: `docker start n8n` -> `localhost:5678`
+2. Import `workflow/email-triage-agent.n8n.json`
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
+4. Publish the workflow
+5. Send a POST request to `http://localhost:5678/webhook/email-triage-agent`
+
+Example payload:
+
+```json
+{
+  "email_id": "email_demo_billing_20260428_001",
+  "from": "customer@example.com",
+  "subject": "Invoice charged twice",
+  "body": "Invoice #4821 was charged twice for 890 EUR. Please refund the duplicate charge today."
+}
+```
+
+Expected response: `validation_status: ok`, `email_category: billing_issue`, `route_to: billing_team`.
+
+All sample emails in `data/` and `test-payloads/` are synthetic portfolio fixtures.
+
+---
+
+## File
+
+`workflow/email-triage-agent.n8n.json` — import directly into n8n.

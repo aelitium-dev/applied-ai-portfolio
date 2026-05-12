@@ -6,15 +6,27 @@ Processes inbound business documents, extracts structured fields, scores risk le
 
 ---
 
+## Problem
+
+Business documents hide operational risk in unstructured text: payment terms, missing signatures, auto-renewal, jurisdiction, and high-value commitments.
+
+## Solution
+
+The workflow extracts structured fields, computes a deterministic risk score, and routes risky documents to human review with proof of why.
+
+---
+
 ## What it does
 
-A document arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to extract fields and assess risk, validates and scores the output using business rules, and persists the result.
+A document arrives via webhook. The pipeline normalises the input, builds a deduplication key, checks for an existing result, and only calls Claude on cache misses. The extracted output is validated, scored with business rules, and persisted.
 
 Total processing time: ~2–3 seconds end-to-end (higher token count than classification-only pipelines).
 
 ```
 Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
-       → Build Claude Payload → HTTP Request (Claude API) → Validate and Score → Persist Result
+       → Has Cached Result?
+          yes → Return Cached Result → Persist Result
+          no  → Build Claude Payload → HTTP Request (Claude API) → Validate and Score → Persist Result
 ```
 
 ---
@@ -46,7 +58,27 @@ review_required = true  if  risk_level === 'high'
 review_required = true  if  risk_flags.length >= 2
 ```
 
-Both conditions are enforced in the Validate and Score node regardless of what the model returned. A medium-risk document with 3 flags gets escalated; a high-risk document with no flags also gets escalated. The conditions are independent.
+Both conditions are enforced in the Validate and Score node regardless of what the model returned. A medium-risk document with 2 or more flags gets escalated; a high-risk document with no flags also gets escalated. The conditions are independent.
+
+## Output schema
+
+Every processed document returns the same operational envelope:
+
+```json
+{
+  "document_id": "string",
+  "document_type": "invoice | contract | nda | proposal | purchase_order | compliance_report | other",
+  "risk_level": "high | medium | low | none",
+  "risk_score": 0,
+  "review_required": true,
+  "key_fields": {},
+  "risk_flags": [],
+  "risk_flag_count": 0,
+  "validation_status": "ok | fallback_applied",
+  "request_status": "processed | duplicate_replayed",
+  "destination_status": "queued_for_review | cleared_for_processing"
+}
+```
 
 ---
 
@@ -114,7 +146,7 @@ Three runs covering the full risk spectrum, zero fallbacks:
 {
   "document_type": "nda",
   "risk_level": "medium",
-  "risk_score": 5,
+  "risk_score": 4,
   "review_required": true,
   "key_fields": {
     "parties": "DataFlow Inc and ConsultCo",
@@ -122,17 +154,16 @@ Three runs covering the full risk spectrum, zero fallbacks:
     "auto_renewal": true
   },
   "risk_flags": [
-    "Auto-renewal clause present without opt-out mechanism specified",
-    "No carve-out for publicly available information creates overly broad confidentiality obligations",
-    "Governing law is France, outside typical common law jurisdictions"
+    "Auto-renewal clause present with no specified opt-out deadline",
+    "Confidential information definition lacks carve-out for publicly available information"
   ],
-  "risk_flag_count": 3,
+  "risk_flag_count": 2,
   "validation_status": "ok",
   "destination_status": "queued_for_review"
 }
 ```
 
-Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high), but 3 flags triggered `review_required: true` via the flag-count rule.
+Run 3 demonstrates the two-condition trigger: `risk_level` is medium (not high), but 2 flags triggered `review_required: true` via the flag-count rule.
 
 ---
 
@@ -150,7 +181,7 @@ The n8n workflow was tested via the production webhook path, not manual node exe
 |-------|------------|
 | High-risk contract: `risk_score: 6`, `destination_status: queued_for_review` | [01-high-risk-contract-queued-review.png](screenshots/01-high-risk-contract-queued-review.png) |
 | Low-risk invoice: `risk_score: 1`, `destination_status: cleared_for_processing` | [02-low-risk-invoice-cleared.png](screenshots/02-low-risk-invoice-cleared.png) |
-| Medium-risk NDA: flag-count trigger (`risk_flags: 3`), `review_required: true` despite `risk_level: medium` | [03-medium-risk-nda-flag-trigger.png](screenshots/03-medium-risk-nda-flag-trigger.png) |
+| Medium-risk NDA: flag-count trigger (`risk_flags: 2`), `review_required: true` despite `risk_level: medium` | [03-medium-risk-nda-flag-trigger.png](screenshots/03-medium-risk-nda-flag-trigger.png) |
 | Duplicate replay: `idempotency_hit: true`, `request_status: duplicate_replayed` | [04-duplicate-replay.png](screenshots/04-duplicate-replay.png) |
 | Workflow overview: full node sequence and execution history | [05-workflow-overview.png](screenshots/05-workflow-overview.png) |
 | Three successful production-webhook executions in n8n | [06-executions-3x.png](screenshots/06-executions-3x.png) |
@@ -198,6 +229,18 @@ Run 2: idempotency_hit=true,  request_status=duplicate_replayed, cached result r
 
 ---
 
+## Business value
+
+Legal, finance, and operations teams get structured extraction, deterministic risk scoring, and a clear review queue instead of manual first-pass document triage.
+
+---
+
+## Limitations
+
+This portfolio export processes text payloads, not binary PDFs. Production deployment would add document ingestion/OCR, auth, monitoring, retention policy, and real queue or case-management integrations.
+
+---
+
 ## How to run
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
@@ -216,6 +259,8 @@ Example payload:
 ```
 
 Expected response: `risk_level: high`, `risk_score: 6`, `review_required: true`, `destination_status: queued_for_review`.
+
+All sample documents in `data/`, `test-payloads/`, and `proof-output/` are synthetic portfolio fixtures.
 
 ---
 

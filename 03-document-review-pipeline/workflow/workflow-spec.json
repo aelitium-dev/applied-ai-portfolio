@@ -6,8 +6,9 @@
     "normalize_input",
     "build_idempotency_key",
     "check_existing_result",
+    "return_cached_result_on_duplicate",
     "build_claude_payload",
-    "extract_and_assess_with_llm",
+    "extract_and_assess_with_llm_on_cache_miss",
     "validate_enums_and_shape",
     "compute_numeric_risk_score",
     "enforce_review_trigger",
@@ -32,8 +33,12 @@
   "review_conditions": [
     "risk_level_high",
     "risk_flags_count_greater_than_or_equal_2",
+    "invalid_review_required_boolean",
     "invalid_model_output_fallback"
   ],
+  "boolean_validation": {
+    "review_required": "must be a real boolean; invalid or missing values fall back to true and document_review_queue"
+  },
   "risk_score": {
     "base_score": {
       "high": 3,

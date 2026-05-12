@@ -1,21 +1,48 @@
 ﻿{
   "name": "Email Triage Agent",
-  "goal": "Classify and route inbound emails with manual review fallback",
+  "goal": "Classify and route inbound emails with manual review fallback, deterministic policy overrides, and idempotent duplicate handling",
   "steps": [
     "receive_email_payload",
-    "normalize_email",
-    "classify_with_llm",
+    "normalize_input",
+    "build_idempotency_key",
+    "check_existing_result",
+    "return_cached_result_on_duplicate",
+    "build_claude_payload",
+    "classify_with_llm_on_cache_miss",
     "validate_output",
     "apply_routing_rules",
-    "route_to_target_team",
-    "enqueue_manual_review_when_needed",
+    "persist_result",
     "log_execution"
   ],
   "destinations": [
-    "customer_support",
-    "finance",
+    "billing_team",
+    "tech_support",
     "sales",
-    "legal",
+    "partnerships",
+    "customer_success",
+    "hr",
+    "spam_filter",
     "manual_review"
-  ]
+  ],
+  "email_category_values": [
+    "billing_issue",
+    "technical_support",
+    "sales_inquiry",
+    "partnership",
+    "complaint",
+    "hr_internal",
+    "spam",
+    "other"
+  ],
+  "priority_values": [
+    "urgent",
+    "high",
+    "medium",
+    "low"
+  ],
+  "boolean_validation": {
+    "needs_human_review": "must be a real boolean; invalid or missing values fall back to true and manual_review"
+  },
+  "persistence_backend": "n8n_file_storage",
+  "secret_handling": "ANTHROPIC_API_KEY is read from the n8n container environment"
 }

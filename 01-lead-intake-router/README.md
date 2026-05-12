@@ -6,15 +6,27 @@ Classifies inbound leads in real time, routes them to the correct operational de
 
 ---
 
+## Problem
+
+Inbound leads arrive with mixed intent: sales, enterprise procurement, partnerships, support requests, and low-quality messages often share the same form.
+
+## Solution
+
+The workflow turns each lead into a validated routing decision with duplicate protection and an audit trail.
+
+---
+
 ## What it does
 
-A lead arrives via webhook. The pipeline normalises the input, builds a deduplication key, calls Claude to classify the lead, validates the model output against strict enums, and persists the result.
+A lead arrives via webhook. The pipeline normalises the input, builds a deduplication key, checks for an existing result, and only calls Claude on cache misses. The model output is validated against strict enums and persisted with routing metadata.
 
 Total processing time: ~1.2 seconds end-to-end.
 
 ```
 Webhook → Normalize Input → Build Idempotency Key → Check Existing Result
-       → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
+       → Has Cached Result?
+          yes → Return Cached Result → Persist Result
+          no  → Build Claude Payload → HTTP Request (Claude API) → Validate Output → Persist Result
 ```
 
 ---
@@ -54,6 +66,24 @@ Routing rules are enforced in code, not left to the model:
 - `needs_human_review: true` → always `manual_review`, regardless of other fields
 
 The model classifies intent. The code enforces routing policy.
+
+## Output schema
+
+Every processed lead returns the same operational envelope:
+
+```json
+{
+  "lead_id": "string",
+  "lead_type": "pricing_request | demo_request | enterprise_inquiry | support_misroute | partnership | low_intent",
+  "priority": "high | medium | low",
+  "route_to": "crm_sales | crm_enterprise | notion_partnerships | support_queue | manual_review",
+  "summary": "short factual summary",
+  "needs_human_review": true,
+  "validation_status": "ok | fallback_applied",
+  "request_status": "processed | duplicate_replayed",
+  "duplicate_handling": "processed_and_persisted | returned_cached_result"
+}
+```
 
 ---
 
@@ -143,6 +173,18 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 
 ---
 
+## Business value
+
+Sales and operations teams get fast lead qualification, fewer misroutes, duplicate protection, and an auditable trail for why each lead was routed to sales, enterprise, partnerships, support, or review.
+
+---
+
+## Limitations
+
+This portfolio export represents CRM, partnerships, support, and manual review as routing labels. Production deployment would add real destination connectors, auth, monitoring, retention policy, and stronger hashing such as SHA-256.
+
+---
+
 ## How to run
 
 1. Start n8n: `docker start n8n` → `localhost:5678`
@@ -166,6 +208,8 @@ Example payload:
 ```
 
 Expected response: `validation_status: ok`, `route_to: crm_enterprise`.
+
+All sample leads in `data/` and `test-payloads/` are synthetic portfolio fixtures.
 
 ---
 

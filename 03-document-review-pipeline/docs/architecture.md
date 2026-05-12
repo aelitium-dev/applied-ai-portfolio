@@ -9,55 +9,62 @@ Transform semi-structured business documents into structured, reviewable outputs
 Each document contains:
 
 - `document_id`
-- `document_title`
 - `source`
-- `document_text`
+- `submitted_by`
+- `content`
 
 ## Core Pipeline
 
-### 1. Intake
+### 1. Document Intake Webhook
 
-The workflow receives plain text extracted from a PDF, form, or uploaded file.
+The workflow receives document text through `POST /webhook/document-review-pipeline`.
 
-### 2. LLM Extraction
+### 2. Normalize and Check Idempotency
+
+The workflow normalizes the payload, builds an `idempotency_key`, and checks n8n workflow static data for an existing result.
+
+### 3. Has Cached Result?
+
+Cache hits go through `Return Cached Result` and skip the Anthropic request. Cache misses continue to extraction.
+
+### 4. LLM Extraction
 
 The model returns structured JSON with:
 
 - document type
-- parties
-- effective date
+- key fields
 - amount
-- detected issues
+- risk flags
 - risk level
-- human review flag
-- confidence note
+- review required flag
+- summary
 
-### 3. Validation
+### 5. Validation and Scoring
 
-The output is checked for required keys and valid enums.
+The output is checked for required keys and valid enums. A deterministic risk score is computed from `risk_level` plus risk flag count.
 
-### 4. Deterministic Rules
+### 6. Deterministic Rules
 
 Examples:
 
-- missing termination clause raises review requirement
-- inconsistent dates raise issue flags
-- conflicting payment terms increase risk
-- missing parties or amount reduce confidence
+- high risk always raises review requirement
+- 2 or more risk flags raise review requirement
+- invalid model output falls back to manual review
+- risk score is capped at 6
 
-### 5. Logging
+### 7. Persist Result
 
 Persist output plus metadata for later inspection and evaluation.
 
-## Suggested n8n Flow
+## Current n8n Flow
 
-1. Manual Trigger or File Upload Trigger
-2. Set node to package extracted text
-3. HTTP Request to Claude API
-4. Code node for schema validation
-5. IF nodes for missing field checks and risk escalation
-6. Store report output
-7. Log result
+1. `Document Intake Webhook`
+2. `Normalize Input`
+3. `Build Idempotency Key`
+4. `Check Existing Result`
+5. `Has Cached Result?`
+6. Cache hit: `Return Cached Result` -> `Persist Result`
+7. Cache miss: `Build Claude Payload` -> `HTTP Request` -> `Validate and Score` -> `Persist Result`
 
 ## Evaluation Approach
 

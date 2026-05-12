@@ -58,12 +58,59 @@
       ]
     },
     {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "lead-cache-hit",
+              "leftValue": "={{ $json.idempotency_hit }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5c5fb4e1-0e8c-4d89-9b8e-535390e31f0d",
+      "name": "Has Cached Result?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst cached = item.existing_result || {};\n\nreturn [{\n  json: {\n    ...cached,\n    lead_id: item.lead_id || cached.lead_id || null,\n    source: item.source || cached.source || null,\n    name: item.name || cached.name || null,\n    company: item.company || cached.company || null,\n    role: item.role || cached.role || null,\n    country: item.country || cached.country || null,\n    team_size: item.team_size ?? cached.team_size ?? null,\n    email: item.email || cached.email || null,\n    message: item.message || cached.message || null,\n    received_at: cached.received_at || item.received_at || null,\n    idempotency_key: item.idempotency_key,\n    idempotency_hit: true,\n    storage_lookup: 'hit',\n    request_status: 'duplicate_replayed',\n    replayed_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "a7d34841-b17b-48ab-b615-a69572e6c8cd",
+      "name": "Return Cached Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        -96
+      ]
+    },
+    {
       "id": "0faa1af0-c183-4180-96ab-ebe79acd547a",
       "name": "Build Claude Payload",
       "type": "n8n-nodes-base.code",
       "position": [
-        912,
-        48
+        1168,
+        176
       ],
       "parameters": {
         "jsCode": "const item = $input.first().json;\n\nconst leadPayload = {\n  lead_id: item.lead_id,\n  source: item.source,\n  name: item.name,\n  company: item.company,\n  role: item.role,\n  country: item.country,\n  team_size: item.team_size,\n  email: item.email,\n  message: item.message,\n  received_at: item.received_at,\n  idempotency_key: item.idempotency_key\n};\n\nconst prompt = [\n  'You are classifying inbound business leads for operational routing.',\n  '',\n  'Return only valid JSON with this schema:',\n  '{',\n  '  \"lead_id\": \"string\",',\n  '  \"lead_type\": \"pricing_request | demo_request | enterprise_inquiry | support_misroute | partnership | low_intent\",',\n  '  \"priority\": \"high | medium | low\",',\n  '  \"route_to\": \"crm_sales | crm_enterprise | notion_partnerships | support_queue | manual_review\",',\n  '  \"summary\": \"short factual summary\",',\n  '  \"needs_human_review\": true or false,',\n  '  \"confidence_note\": \"short reason\"',\n  '}',\n  '',\n  'Rules:',\n  '- Use only allowed enum values.',\n  '- Return all keys. Do not omit summary, needs_human_review, or confidence_note.',\n  '- If the lead is unclear or contains mixed intent, set \"needs_human_review\" to true.',\n  '- If the lead refers to security review, procurement, compliance, auditability, regulated contexts, enterprise rollout, or deployment at scale, bias toward \"enterprise_inquiry\".',\n  '- If the message is really a support request, classify it as \"support_misroute\".',\n  '- If the message appears vague, irrelevant, or promotional, classify it as \"low_intent\".',\n  '- Summary must be one short factual sentence.',\n  '- Return JSON only.',\n  '',\n  'Lead payload:',\n  JSON.stringify(leadPayload, null, 2)\n].join('\\n');\n\nconst payload = {\n  model: 'claude-haiku-4-5-20251001',\n  max_tokens: 700,\n  temperature: 0,\n  messages: [\n    {\n      role: 'user',\n      content: prompt\n    }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    claude_payload: JSON.stringify(payload)\n  }\n}];"
@@ -100,23 +147,23 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1168,
-        48
+        1424,
+        176
       ],
       "id": "483a1070-3e84-4624-a485-94ca65dbb8f1",
       "name": "HTTP Request"
     },
     {
       "parameters": {
-        "jsCode": "const response = $input.first().json;\n\nlet context = null;\ntry {\n  context = $('Check Existing Result').first().json;\n} catch (error) {}\n\nif (!context) {\n  try {\n    const items = $items('Check Existing Result', 0, 0);\n    if (Array.isArray(items) && items.length) {\n      context = items[0].json;\n    }\n  } catch (error) {}\n}\n\nif (!context || !context.idempotency_key) {\n  context = response;\n}\n\nif (context.idempotency_hit && context.existing_result) {\n  return [{\n    json: {\n      ...context.existing_result,\n      idempotency_key: context.idempotency_key,\n      idempotency_hit: true,\n      storage_lookup: 'hit',\n      request_status: 'duplicate_replayed',\n      replayed_at: new Date().toISOString()\n    }\n  }];\n}\n\nlet raw = String(response.content?.[0]?.text || '').trim();\nraw = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/i, '')\n  .trim();\n\nconst allowedLeadTypes = ['pricing_request', 'demo_request', 'enterprise_inquiry', 'support_misroute', 'partnership', 'low_intent'];\nconst allowedPriorities = ['high', 'medium', 'low'];\nconst allowedRoutes = ['crm_sales', 'crm_enterprise', 'notion_partnerships', 'support_queue', 'manual_review'];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push('Invalid JSON returned by Claude');\n  parsed = {\n    lead_id: context.lead_id,\n    lead_type: 'low_intent',\n    priority: 'medium',\n    route_to: 'manual_review',\n    summary: 'Model output invalid; routed to manual review.',\n    needs_human_review: true,\n    confidence_note: 'Fallback applied after invalid model output'\n  };\n}\n\nif (!allowedLeadTypes.includes(parsed.lead_type)) {\n  validationNotes.push('Invalid lead_type');\n  parsed.lead_type = 'low_intent';\n}\nif (!allowedPriorities.includes(parsed.priority)) {\n  validationNotes.push('Invalid priority');\n  parsed.priority = 'medium';\n}\nif (!allowedRoutes.includes(parsed.route_to)) {\n  validationNotes.push('Invalid route_to');\n  parsed.route_to = 'manual_review';\n}\nif (!parsed.summary || !String(parsed.summary).trim()) {\n  validationNotes.push('Missing summary');\n  parsed.summary = 'Lead routed for follow-up.';\n}\n\nif (parsed.needs_human_review) {\n  parsed.route_to = 'manual_review';\n}\nif (parsed.lead_type === 'support_misroute' && !parsed.needs_human_review) {\n  parsed.route_to = 'support_queue';\n}\nif (parsed.lead_type === 'enterprise_inquiry' && parsed.route_to === 'crm_sales') {\n  parsed.route_to = 'crm_enterprise';\n}\n\nreturn [{\n  json: {\n    lead_id: parsed.lead_id || context.lead_id,\n    source: context.source || null,\n    name: context.name || null,\n    company: context.company || null,\n    role: context.role || null,\n    country: context.country || null,\n    team_size: context.team_size ?? null,\n    email: context.email || null,\n    message: context.message || null,\n    received_at: context.received_at || null,\n    idempotency_key: context.idempotency_key || null,\n    idempotency_hit: false,\n    storage_lookup: context.storage_lookup || 'miss',\n    request_status: 'processed',\n    lead_type: parsed.lead_type,\n    priority: parsed.priority,\n    route_to: parsed.route_to,\n    summary: parsed.summary,\n    needs_human_review: Boolean(parsed.needs_human_review),\n    confidence_note: parsed.confidence_note || 'No confidence note provided',\n    validation_status: validationNotes.length ? 'fallback_applied' : 'ok',\n    validation_notes: validationNotes,\n    manual_review_reason: validationNotes.length ? validationNotes.join('; ') : null,\n    review_queue: Boolean(parsed.needs_human_review) ? 'manual_review_queue' : null,\n    destination_status: Boolean(parsed.needs_human_review) ? 'queued_for_manual_review' : 'ready_for_operational_routing',\n    anthropic_model: response.model || null,\n    anthropic_id: response.id || null,\n    raw_model_output: response.content?.[0]?.text || null,\n    execution_timestamp: new Date().toISOString()\n  }\n}];"
+        "jsCode": "const response = $input.first().json;\n\nlet context = null;\ntry {\n  context = $('Check Existing Result').first().json;\n} catch (error) {}\n\nif (!context) {\n  try {\n    const items = $items('Check Existing Result', 0, 0);\n    if (Array.isArray(items) && items.length) {\n      context = items[0].json;\n    }\n  } catch (error) {}\n}\n\nif (!context || !context.idempotency_key) {\n  context = response;\n}\n\nif (context.idempotency_hit && context.existing_result) {\n  return [{\n    json: {\n      ...context.existing_result,\n      idempotency_key: context.idempotency_key,\n      idempotency_hit: true,\n      storage_lookup: 'hit',\n      request_status: 'duplicate_replayed',\n      replayed_at: new Date().toISOString()\n    }\n  }];\n}\n\nlet raw = String(response.content?.[0]?.text || '').trim();\nraw = raw\n  .replace(/^```json\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/\\s*```$/i, '')\n  .trim();\n\nconst allowedLeadTypes = ['pricing_request', 'demo_request', 'enterprise_inquiry', 'support_misroute', 'partnership', 'low_intent'];\nconst allowedPriorities = ['high', 'medium', 'low'];\nconst allowedRoutes = ['crm_sales', 'crm_enterprise', 'notion_partnerships', 'support_queue', 'manual_review'];\n\nlet parsed;\nconst validationNotes = [];\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  validationNotes.push('Invalid JSON returned by Claude');\n  parsed = {\n    lead_id: context.lead_id,\n    lead_type: 'low_intent',\n    priority: 'medium',\n    route_to: 'manual_review',\n    summary: 'Model output invalid; routed to manual review.',\n    needs_human_review: true,\n    confidence_note: 'Fallback applied after invalid model output'\n  };\n}\n\nif (!allowedLeadTypes.includes(parsed.lead_type)) {\n  validationNotes.push('Invalid lead_type');\n  parsed.lead_type = 'low_intent';\n}\nif (!allowedPriorities.includes(parsed.priority)) {\n  validationNotes.push('Invalid priority');\n  parsed.priority = 'medium';\n}\nif (!allowedRoutes.includes(parsed.route_to)) {\n  validationNotes.push('Invalid route_to');\n  parsed.route_to = 'manual_review';\n}\nif (!parsed.summary || !String(parsed.summary).trim()) {\n  validationNotes.push('Missing summary');\n  parsed.summary = 'Lead routed for follow-up.';\n}\n\nfunction normalizeBoolean(value, fieldName, fallback) {\n  if (typeof value === 'boolean') {\n    return value;\n  }\n  validationNotes.push('Invalid ' + fieldName + ' - expected boolean');\n  return fallback;\n}\n\nparsed.needs_human_review = normalizeBoolean(parsed.needs_human_review, 'needs_human_review', true);\n\nif (parsed.needs_human_review) {\n  parsed.route_to = 'manual_review';\n}\nif (parsed.lead_type === 'support_misroute' && !parsed.needs_human_review) {\n  parsed.route_to = 'support_queue';\n}\nif (parsed.lead_type === 'enterprise_inquiry' && parsed.route_to === 'crm_sales') {\n  parsed.route_to = 'crm_enterprise';\n}\n\nreturn [{\n  json: {\n    lead_id: parsed.lead_id || context.lead_id,\n    source: context.source || null,\n    name: context.name || null,\n    company: context.company || null,\n    role: context.role || null,\n    country: context.country || null,\n    team_size: context.team_size ?? null,\n    email: context.email || null,\n    message: context.message || null,\n    received_at: context.received_at || null,\n    idempotency_key: context.idempotency_key || null,\n    idempotency_hit: false,\n    storage_lookup: context.storage_lookup || 'miss',\n    request_status: 'processed',\n    lead_type: parsed.lead_type,\n    priority: parsed.priority,\n    route_to: parsed.route_to,\n    summary: parsed.summary,\n    needs_human_review: parsed.needs_human_review,\n    confidence_note: parsed.confidence_note || 'No confidence note provided',\n    validation_status: validationNotes.length ? 'fallback_applied' : 'ok',\n    validation_notes: validationNotes,\n    manual_review_reason: validationNotes.length ? validationNotes.join('; ') : null,\n    review_queue: parsed.needs_human_review ? 'manual_review_queue' : null,\n    destination_status: parsed.needs_human_review ? 'queued_for_manual_review' : 'ready_for_operational_routing',\n    anthropic_model: response.model || null,\n    anthropic_id: response.id || null,\n    raw_model_output: response.content?.[0]?.text || null,\n    execution_timestamp: new Date().toISOString()\n  }\n}];"
       },
       "id": "a01fef56-6c15-4ec1-9299-512dc8a72e6b",
       "name": "Validate Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1424,
-        48
+        1680,
+        176
       ]
     },
     {
@@ -128,7 +175,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1936,
         48
       ]
     }
@@ -172,7 +219,36 @@
       "main": [
         [
           {
+            "node": "Has Cached Result?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Cached Result?": {
+      "main": [
+        [
+          {
+            "node": "Return Cached Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Build Claude Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Cached Result": {
+      "main": [
+        [
+          {
+            "node": "Persist Result",
             "type": "main",
             "index": 0
           }
@@ -218,7 +294,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "lead-intake-router-http-request-v1",
+  "versionId": "lead-intake-router-cache-branch-v2",
   "meta": {
     "instanceId": "applied-ai-portfolio"
   },

@@ -13,9 +13,15 @@ secrets.*
 
 # n8n exports com credenciais
 *credentials*
+*_pre-reimport_*.json
 
 # Duplicados e temporários
+_local-backups/
+_local_backups/
+_quarantine/
+_archive/
 *_OLD.*
 *_backup.*
 *_pre-prompt-port_*.json
 *.tmp
+smoke-output/

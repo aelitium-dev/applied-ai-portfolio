@@ -1,90 +1,107 @@
-﻿# Applied AI Portfolio
+# Applied AI Workflow Portfolio
 
-This folder contains three applied AI portfolio projects aligned with current market demand for LLM-enabled automation, forward-deployed engineering, and deployment-oriented workflow design.
+Three production-pattern AI workflows that take operational decisions and prove what they did.
 
-## Portfolio Goal
+Built with n8n (self-hosted) + Claude (Anthropic). Each pipeline classifies or extracts from unstructured input, validates output against strict enums, applies business routing rules in code, and persists auditable results.
 
-These projects are designed to demonstrate:
+---
 
-- workflow automation with clear business outcomes
-- structured outputs over free-form model responses
-- routing, validation, and fallback logic
-- production-aware documentation
-- realistic use cases for enterprise operations
-
-## Projects
+## The Systems
 
 ### 1. Lead Intake Router
 
-Simulates an inbound lead qualification and routing workflow.
+Classifies inbound leads and routes to CRM, partnerships, support, or human review.
 
-- webhook-style lead ingestion
-- LLM-assisted classification
-- CRM or Notion routing decision
-- fallback for ambiguous or low-quality leads
+- ~1.2s end-to-end
+- Idempotent by content hash (duplicates return cached result)
+- Strict enum validation with fallback to `manual_review`
+- Business routing overrides enforced in code, not in the prompt
 
-Path: `01-lead-intake-router`
+**Demo**: [48s video walkthrough](01-lead-intake-router/demo/lead-intake-router-walkthrough.mp4)
 
 ### 2. Email Triage Agent
 
-Simulates inbox triage for operations teams.
+Prioritises emails, routes to correct team, escalates complaints with legal risk.
 
-- email classification
-- priority assignment
-- team routing
-- human review for unclear or sensitive cases
+- ~1.4s end-to-end
+- Idempotent by content hash (duplicates return cached result)
+- Human oversight by design: model flags risk, code enforces escalation
+- Complaints with aggressive tone or legal signals always go to `manual_review`
 
-Path: `02-email-triage-agent`
+**Demo**: [44s video walkthrough](02-email-triage-agent/demo/email-triage-agent-walkthrough.mp4)
 
 ### 3. Document Review Pipeline
 
-Simulates structured extraction and review of semi-structured business documents.
+Extracts structured fields from contracts, invoices, and NDAs. Computes risk score (0-6). Queues high-risk documents for review.
 
-- document field extraction
-- rule-based validation
-- risk scoring
-- auditable outputs with review triggers
+- ~2-3s end-to-end
+- Field extraction (not just classification): parties, amounts, dates, payment terms, governing law
+- Two independent review triggers: `risk_level: high` OR `risk_flags >= 2`
+- Risk score computed in code, not by the model
 
-Path: `03-document-review-pipeline`
+**Demo**: [62s video walkthrough](03-document-review-pipeline/demo/document-review-pipeline-walkthrough.mp4)
 
-## Suggested Order
+---
 
-If you want to build and present them progressively:
+## Architecture Pattern (shared across all three)
 
-1. `01-lead-intake-router`
-2. `02-email-triage-agent`
-3. `03-document-review-pipeline`
+```
+Webhook -> Normalize -> Idempotency Check -> Cache Hit? -> Return Cached Result -> Persist
+                                      Cache Miss -> Claude API -> Validate -> Route -> Persist
+```
 
-## Target Roles
+| Principle | Implementation |
+|-----------|---------------|
+| Structured outputs | Claude returns fixed JSON schema with enum fields |
+| Model / policy separation | Model classifies intent; code enforces routing |
+| Failure handling | Invalid output -> explicit fallback + `validation_notes` |
+| Idempotency | Content hash prevents duplicate processing |
+| Auditability | Every output has `validation_status` and routing trace |
+| Security | API key in container env, never in workflow JSON |
 
-This portfolio is positioned for roles such as:
+---
 
-- Applied AI Engineer
-- Forward Deployed Engineer
-- AI Automation Engineer
-- Solutions Engineer
-- Deployment Engineer
+## Proof
 
-## Common Themes
+| Metric | Value |
+|--------|-------|
+| Production webhook proof runs | 9 (3 per pipeline) |
+| Offline labelled eval cases | 12 for Email Triage |
+| Fallbacks triggered | 0 |
+| Video walkthroughs | 3 (48s + 44s + 62s) |
+| Screenshots | 17 (real n8n executions) |
+| JSON proof / eval outputs | 01: `demo/duplicate-proof.json`; 02: `data/triage_eval_results.json`; 03: `proof-output/*.json` |
 
-Across all three projects, the focus is on:
+All datasets, emails, companies, and document contents are synthetic portfolio fixtures.
 
-- reliable JSON outputs
-- routing and operational decisions
-- failure handling
-- review queues for uncertain cases
-- documentation that reflects production thinking
+---
+
+## Stack
+
+| Component | Tool |
+|-----------|------|
+| Workflow orchestration | n8n (self-hosted, Docker) |
+| LLM | Claude Haiku (Anthropic Messages API) |
+| Persistence | n8n file storage / static data |
+| Trigger | HTTP webhooks (POST) |
+| Runtime | Windows + Docker Desktop |
+
+---
+
+## What this demonstrates
+
+**AI workflows that take decisions** — not assistants that suggest. Each pipeline receives input, classifies or extracts, and routes to a destination with an auditable decision trail.
+
+**Human oversight by design** — uncertain or high-risk cases are escalated to human review. The escalation logic is in code, not in the prompt. It cannot be bypassed by model drift.
+
+**Production-aware patterns** — idempotency, enum validation, fallback handling, API key isolation, and structured error reporting. These are the patterns that separate demo code from deployable systems.
+
+---
+
+## Training Index
+
+General training documentation: [docs/training-index.pt.md](docs/training-index.pt.md)
 
 ## Shared Assets
 
-A shared error workflow is included here:
-
-- `shared/global-error-workflow.n8n.json`
-
-This gives you a reusable base for central error capture across the portfolio workflows.
-
-## Formação Global
-
-Índice geral de formação do portefólio:
-
-- `docs/training-index.pt.md`
+Reusable error workflow: [shared/global-error-workflow.n8n.json](shared/global-error-workflow.n8n.json)
