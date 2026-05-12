@@ -69,7 +69,7 @@ Webhook -> Normalize -> Idempotency Check -> Cache Hit? -> Return Cached Result 
 | Offline labelled eval cases | 12 for Email Triage |
 | Fallbacks triggered | 0 |
 | Video walkthroughs | 3 (48s + 44s + 62s) |
-| Screenshots | 17 (real n8n executions) |
+| Screenshots | 21 (real n8n executions, including cache miss/hit smoke captures) |
 | JSON proof / eval outputs | 01: `demo/duplicate-proof.json`; 02: `data/triage_eval_results.json`; 03: `proof-output/*.json` |
 
 All datasets, emails, companies, and document contents are synthetic portfolio fixtures.

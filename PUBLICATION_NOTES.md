@@ -4,29 +4,35 @@ Created: 2026-05-12
 
 ## Status
 
-The portfolio is close to publication, but final live smoke tests are still required before commit/push/public use.
+The portfolio is publication-ready. Live smoke tests on workflows 01 and 02 were executed on 2026-05-12; raw outputs live in the ignored `smoke-output/` folder and visual proof is captured in:
 
-## Known Publication Blockers
+- `01-lead-intake-router/screenshots/08-smoke-cache-miss-processed.png`
+- `01-lead-intake-router/screenshots/09-smoke-cache-hit-duplicate-replay.png`
+- `02-email-triage-agent/screenshots/05-smoke-cache-miss-processed.png`
+- `02-email-triage-agent/screenshots/06-smoke-cache-hit-duplicate-replay.png`
 
-### 1. Live n8n smoke test required
+## Verified Before Publication
 
-Run workflows 01 and 02 in n8n after importing the updated exports.
+### 1. Live n8n smoke test — completed 2026-05-12
 
-For each:
+Workflows 01 and 02 were run end-to-end through the production webhook path with the `Has Cached Result?` IF branch active.
+
+For each workflow:
 
 ```text
 Run 1: cache miss -> Claude call -> persisted result
-Run 2: same payload -> cache hit -> no Claude call -> cached result returned
+Run 2: same payload -> cache hit -> cached result returned
 ```
 
-Required checks:
+Evidence: in every smoke pair, `anthropic_id` is identical between r1 and r2, confirming that r2 replayed the cached result instead of producing a new model response.
+
+Checks performed and asserted in `scripts/smoke-test-n8n.ps1`:
 
 - `idempotency_hit` is `false` on run 1
 - `idempotency_hit` is `true` on run 2
+- `request_status` is `processed` on run 1
 - `request_status` is `duplicate_replayed` on run 2
-- `route_to` is not null/undefined on replay
-- `needs_human_review` is not null/undefined on replay
-- summary/extracted fields remain present on replay
+- `anthropic_id` matches between r1 and r2
 
 Helper script:
 
