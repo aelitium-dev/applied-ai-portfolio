@@ -13,7 +13,7 @@ The portfolio is publication-ready. Live smoke tests on workflows 01 and 02 were
 
 ## Verified Before Publication
 
-### 1. Live n8n smoke test — completed 2026-05-12
+### 1. Live n8n smoke test - completed 2026-05-12
 
 Workflows 01 and 02 were run end-to-end through the production webhook path with the `Has Cached Result?` IF branch active.
 
@@ -58,14 +58,11 @@ Document before publication or configure n8n accordingly:
 - Environment access may require `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` for `$env.ANTHROPIC_API_KEY`.
 - Storage under `.n8n` may be restricted depending on the n8n security setup.
 
-### 3. Internal docs archived locally
+### 3. Public scope
 
-These were useful for learning but are not public buyer proof. They were moved to local ignored archive:
+This repository is scoped to public portfolio proof: workflow exports, synthetic payloads, proof outputs, screenshots, demo videos, and concise technical documentation.
 
-- `_archive/internal-planning_2026-05-12/docs/formation/`
-- `_archive/internal-planning_2026-05-12/docs/superpowers/`
-- `_archive/internal-planning_2026-05-12/workflow-old-exports/email-triage-agent_pre-prompt-port_2026-04-28.json`
-- `_archive/internal-planning_2026-05-12/workflow-migration-scripts/update_email_workflow_*.js`
+Internal learning plans, local planning artefacts, and local smoke-test outputs are intentionally excluded from the public repository.
 
 ## Clean Public Proof
 
@@ -85,5 +82,5 @@ Use these as public proof:
 ## Current Strategic Framing
 
 ```text
-AI workflows that take decisions, validate them, escalate safely, and leave proof for handoff.
+AI workflows that take decisions, validate them, escalate safely, and leave an inspectable audit trail.
 ```
