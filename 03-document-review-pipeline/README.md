@@ -211,7 +211,7 @@ Run 2: idempotency_hit=true,  request_status=duplicate_replayed, cached result r
 | API protocol | Anthropic Messages API |
 | Persistence | n8n workflow static data |
 | Trigger | HTTP webhook (POST) |
-| Runtime | Windows + Docker Desktop |
+| Runtime | Self-hosted n8n via Docker |
 
 ---
 

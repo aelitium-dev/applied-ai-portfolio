@@ -165,7 +165,7 @@ Run 2: storage_lookup=hit, request_status=duplicate_replayed, duplicate_handling
 | API protocol | Anthropic Messages API |
 | Persistence | n8n file storage (`/home/node/.n8n/storage/email-triage-results.json`) |
 | Trigger | HTTP webhook (POST) |
-| Runtime | Windows + Docker Desktop |
+| Runtime | Self-hosted n8n via Docker |
 
 ---
 
