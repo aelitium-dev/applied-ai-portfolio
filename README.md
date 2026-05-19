@@ -86,7 +86,7 @@ All datasets, emails, companies, and document contents are synthetic portfolio f
 | LLM | Claude Haiku (Anthropic Messages API) |
 | Persistence | n8n file storage / static data |
 | Trigger | HTTP webhooks (POST) |
-| Runtime | Windows + Docker Desktop |
+| Runtime | Self-hosted n8n via Docker |
 
 ---
 

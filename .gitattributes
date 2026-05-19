@@ -1,0 +1,2 @@
+# Operational smoke/publication scripts; exclude from repository language signal.
+*.ps1 linguist-detectable=false

@@ -142,7 +142,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 | [screenshots/04-persisted-record.png](screenshots/04-persisted-record.png) | Persisted result in n8n file storage |
 | [screenshots/05-duplicate-test.png](screenshots/05-duplicate-test.png) | Second run returning cached result |
 | [screenshots/06-n8n-executions-3x.png](screenshots/06-n8n-executions-3x.png) | Three consecutive successful executions in n8n |
-| [screenshots/07-powershell-partnership.png](screenshots/07-powershell-partnership.png) | PowerShell output for partnership lead type |
+| [Partnership routing proof](screenshots/07-powershell-partnership.png) | Output for partnership lead type |
 
 ---
 
@@ -155,7 +155,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 | API protocol | Anthropic Messages API |
 | Persistence | JSON file in the n8n Docker volume |
 | Trigger | HTTP webhook (POST) |
-| Runtime | Windows + Docker Desktop |
+| Runtime | Self-hosted n8n via Docker |
 
 ---
 
