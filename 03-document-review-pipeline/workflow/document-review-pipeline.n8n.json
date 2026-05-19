@@ -33,7 +33,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nfunction simpleHash(value) {\n  let hash = 0;\n  for (let i = 0; i < value.length; i++) {\n    hash = ((hash << 5) - hash) + value.charCodeAt(i);\n    hash |= 0;\n  }\n  return Math.abs(hash).toString(16);\n}\n\nconst basis = item.document_id || [item.submitted_by || '', item.content.substring(0, 200)].join('|');\nconst idempotencyKey = `doc_${simpleHash(basis)}`;\n\nreturn [{\n  json: {\n    ...item,\n    idempotency_key: idempotencyKey\n  }\n}];"
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first().json;\n\nfunction sha256Hex(value) {\n  return crypto.createHash('sha256').update(String(value), 'utf8').digest('hex');\n}\n\nconst basis = item.document_id || [item.submitted_by || '', item.content.substring(0, 200)].join('|');\nconst idempotencyKey = `doc_${sha256Hex(basis)}`;\n\nreturn [{\n  json: {\n    ...item,\n    idempotency_key: idempotencyKey\n  }\n}];"
       },
       "id": "e3f4a5b6-c7d8-9012-efab-cd3456789012",
       "name": "Build Idempotency Key",

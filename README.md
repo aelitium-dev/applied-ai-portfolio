@@ -15,7 +15,7 @@ The shared pattern is: cache before model calls, separate model output from poli
 Classifies inbound leads and routes to CRM, partnerships, support, or human review.
 
 - ~1.2s end-to-end
-- Idempotent by content hash (duplicates return cached result)
+- Idempotent by SHA-256 content hash (duplicates return cached result)
 - Strict enum validation with fallback to `manual_review`
 - Business routing overrides enforced in code, not in the prompt
 
@@ -26,7 +26,7 @@ Classifies inbound leads and routes to CRM, partnerships, support, or human revi
 Prioritises emails, routes to correct team, escalates complaints with legal risk.
 
 - ~1.4s end-to-end
-- Idempotent by content hash (duplicates return cached result)
+- Idempotent by SHA-256 content hash (duplicates return cached result)
 - Human oversight by design: model flags risk, code enforces escalation
 - Complaints with aggressive tone or legal signals always go to `manual_review`
 
