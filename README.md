@@ -1,8 +1,10 @@
 # Applied AI Workflow Portfolio
 
-Three production-pattern AI workflows that take operational decisions and prove what they did.
+Three production-pattern AI workflows that apply a Decision Assurance pattern to operational LLM systems.
 
 Built with n8n (self-hosted) + Claude (Anthropic). Each pipeline classifies or extracts from unstructured input, validates output against strict enums, applies business routing rules in code, and persists auditable results.
+
+The shared pattern is: cache before model calls, separate model output from policy decisions, validate every structured response, escalate uncertain cases to human review, and keep an execution trail that can be inspected after the fact.
 
 ---
 
@@ -90,17 +92,13 @@ All datasets, emails, companies, and document contents are synthetic portfolio f
 
 ## What this demonstrates
 
-**AI workflows that take decisions** — not assistants that suggest. Each pipeline receives input, classifies or extracts, and routes to a destination with an auditable decision trail.
+**AI workflows that take decisions** - not assistants that suggest. Each pipeline receives input, classifies or extracts, and routes to a destination with an auditable decision trail.
 
-**Human oversight by design** — uncertain or high-risk cases are escalated to human review. The escalation logic is in code, not in the prompt. It cannot be bypassed by model drift.
+**Human oversight by design** - uncertain or high-risk cases are escalated to human review. The escalation logic is in code, not in the prompt. It cannot be bypassed by model drift.
 
-**Production-aware patterns** — idempotency, enum validation, fallback handling, API key isolation, and structured error reporting. These are the patterns that separate demo code from deployable systems.
+**Production-aware patterns** - idempotency, enum validation, fallback handling, API key isolation, and structured error reporting. These are the patterns that separate demo code from deployable systems.
 
----
-
-## Training Index
-
-General training documentation: [docs/training-index.pt.md](docs/training-index.pt.md)
+**Decision Assurance pattern** - the model produces structured analysis; deterministic code validates, overrides, routes, persists, and exposes the decision path for later review.
 
 ## Shared Assets
 
