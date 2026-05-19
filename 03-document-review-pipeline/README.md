@@ -243,9 +243,9 @@ This portfolio export processes text payloads, not binary PDFs. Production deplo
 
 ## How to run
 
-1. Start n8n: `docker start n8n` → `localhost:5678`
+1. Start n8n: `docker start n8n` -> `localhost:5678`
 2. Import `workflow/document-review-pipeline.n8n.json`
-3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment, allow env access in nodes, and allow Node built-ins `fs,crypto`
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/document-review-pipeline`
 

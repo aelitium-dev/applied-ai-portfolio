@@ -50,8 +50,8 @@
   {
     "email_id": "email_009",
     "subject": "Password reset link not working",
-    "sender": "nuno.silva@example.pt",
-    "body": "Boa tarde, tentei redefinir a palavra-passe mas o link não funciona. Já tentei duas vezes e continuo sem conseguir entrar."
+    "sender": "claire.martin@example.fr",
+    "body": "Bonjour, j'ai essaye de reinitialiser mon mot de passe, mais le lien ne fonctionne pas. J'ai essaye deux fois et je ne peux toujours pas me connecter."
   },
   {
     "email_id": "email_010",

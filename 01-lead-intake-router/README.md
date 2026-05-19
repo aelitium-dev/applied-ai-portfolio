@@ -55,7 +55,7 @@ This makes every failure auditable. The workflow never silently routes a lead to
 
 ### Idempotency by hash
 
-Each lead generates a deterministic key from its content (source + email + company + message). If the same lead arrives twice, the pipeline returns the cached result without calling the Claude API again. This prevents duplicate processing and unnecessary API spend.
+Each lead generates a deterministic SHA-256 key from its content (source + email + company + message). If the same lead arrives twice, the pipeline returns the cached result without calling the Claude API again. This prevents duplicate processing and unnecessary API spend.
 
 ### Business routing logic in the validator
 
@@ -167,7 +167,7 @@ Three consecutive runs, three distinct lead types, zero fallbacks:
 
 **Failure handling** — Every invalid output is caught, explained, and redirected. No silent failures. `validation_status` and `validation_notes` make every edge case observable.
 
-**Idempotency** — Duplicate leads are detected by content hash and return cached results without re-processing.
+**Idempotency** — Duplicate leads are detected by SHA-256 content hash and return cached results without re-processing.
 
 **Production-aware design** - API key stored in the n8n container environment (not in workflow JSON). Fallback logic handles JSON parse errors, missing fields, and enum mismatches independently. Audit log persisted per execution.
 
@@ -181,15 +181,15 @@ Sales and operations teams get fast lead qualification, fewer misroutes, duplica
 
 ## Limitations
 
-This portfolio export represents CRM, partnerships, support, and manual review as routing labels. Production deployment would add real destination connectors, auth, monitoring, retention policy, and stronger hashing such as SHA-256.
+This portfolio export represents CRM, partnerships, support, and manual review as routing labels. Production deployment would add real destination connectors, auth, monitoring, retention policy, and external durable storage.
 
 ---
 
 ## How to run
 
-1. Start n8n: `docker start n8n` → `localhost:5678`
+1. Start n8n: `docker start n8n` -> `localhost:5678`
 2. Import `workflow/lead-intake-router.n8n.json`
-3. Set `ANTHROPIC_API_KEY` in the n8n container environment and allow env access in nodes
+3. Set `ANTHROPIC_API_KEY` in the n8n container environment, allow env access in nodes, and allow Node built-ins `fs,crypto`
 4. Publish the workflow
 5. Send a POST request to `http://localhost:5678/webhook/lead-intake-router`
 
